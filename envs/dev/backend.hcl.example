@@ -1,0 +1,6 @@
+# Copia a backend.hcl con los valores que imprime `terraform output backend_hcl` en bootstrap/.
+resource_group_name  = "rg-planilla-tfstate"
+storage_account_name = "sttfplanillaXXXXXX"
+container_name       = "tfstate"
+key                  = "planilla-dev.tfstate"
+use_azuread_auth     = true

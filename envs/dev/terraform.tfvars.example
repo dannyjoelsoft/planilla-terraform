@@ -1,0 +1,5 @@
+# Copia a terraform.tfvars (ignorado por git) y completa.
+subscription_id = "00000000-0000-0000-0000-000000000000"
+admin_email     = "admin@tu-dominio.com"
+api_image_tag   = "v1"
+web_image_tag   = "v1"

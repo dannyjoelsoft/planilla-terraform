@@ -24,3 +24,8 @@ backend.hcl
 Thumbs.db
 .vscode/
 .idea/
+
+# Variables de entorno
+.env
+.env.*
+!.env.example

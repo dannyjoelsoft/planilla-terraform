@@ -36,13 +36,9 @@ variable "web_image_tag" {
 }
 
 variable "db_sku_name" {
-  type    = string
-  default = "GP_Standard_D2ds_v5"
-}
-
-variable "db_backup_retention_days" {
-  type    = number
-  default = 14
+  description = "SKU de Azure SQL Database para el entorno prod."
+  type        = string
+  default     = "S0"
 }
 
 variable "storage_replication_type" {

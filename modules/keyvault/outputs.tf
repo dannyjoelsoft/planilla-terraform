@@ -1,9 +1,9 @@
 output "id" {
-  value = azurerm_key_vault.this.id
+  value = azurerm_key_vault.kv_01.id
 }
 
 output "name" {
-  value = azurerm_key_vault.this.name
+  value = azurerm_key_vault.kv_01.name
 }
 
 output "secret_ids" {
@@ -12,6 +12,6 @@ output "secret_ids" {
 }
 
 output "admin_password" {
-  value     = random_password.admin.result
+  value     = random_password.rp_02.result
   sensitive = true
 }

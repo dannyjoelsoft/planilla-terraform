@@ -1,6 +1,6 @@
 data "azurerm_client_config" "current" {}
 
-resource "azurerm_key_vault" "this" {
+resource "azurerm_key_vault" "kv_01" {
   name                       = var.name
   resource_group_name        = var.resource_group_name
   location                   = var.location
@@ -13,23 +13,23 @@ resource "azurerm_key_vault" "this" {
 }
 
 # Permite a quien ejecuta Terraform escribir los secretos.
-resource "azurerm_role_assignment" "deployer" {
-  scope                = azurerm_key_vault.this.id
+resource "azurerm_role_assignment" "ra_kvso_01" {
+  scope                = azurerm_key_vault.kv_01.id
   role_definition_name = "Key Vault Secrets Officer"
   principal_id         = data.azurerm_client_config.current.object_id
 }
 
-resource "random_password" "jwt_access" {
+resource "random_password" "rp_jwt_access" {
   length  = 64
   special = false
 }
 
-resource "random_password" "jwt_refresh" {
+resource "random_password" "rp_jwt_refresh" {
   length  = 64
   special = false
 }
 
-resource "random_password" "admin" {
+resource "random_password" "rp_02" {
   length           = 24
   special          = true
   override_special = "-_.!"
@@ -38,9 +38,9 @@ resource "random_password" "admin" {
 locals {
   secret_values = {
     "DATABASE-URL"       = var.database_url
-    "JWT-ACCESS-SECRET"  = random_password.jwt_access.result
-    "JWT-REFRESH-SECRET" = random_password.jwt_refresh.result
-    "ADMIN-PASSWORD"     = random_password.admin.result
+    "JWT-ACCESS-SECRET"  = random_password.rp_jwt_access.result
+    "JWT-REFRESH-SECRET" = random_password.rp_jwt_refresh.result
+    "ADMIN-PASSWORD"     = random_password.rp_02.result
   }
 }
 
@@ -50,7 +50,7 @@ resource "azurerm_key_vault_secret" "this" {
 
   name         = each.key
   value        = local.secret_values[each.key]
-  key_vault_id = azurerm_key_vault.this.id
+  key_vault_id = azurerm_key_vault.kv_01.id
 
-  depends_on = [azurerm_role_assignment.deployer]
+  depends_on = [azurerm_role_assignment.ra_kvso_01]
 }

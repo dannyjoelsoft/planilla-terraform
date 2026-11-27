@@ -72,18 +72,12 @@ module "storage" {
 }
 
 module "database" {
-  source                = "../../modules/database"
-  name                  = "psql-${local.name_prefix}-${random_string.suffix.result}"
-  resource_group_name   = azurerm_resource_group.this.name
-  location              = var.location
-  subnet_id             = module.network.pg_subnet_id
-  private_dns_zone_id   = module.network.pg_private_dns_zone_id
-  sku_name              = var.db_sku_name
-  backup_retention_days = var.db_backup_retention_days
-  tags                  = local.tags
-
-  # El servidor necesita el link DNS-VNet creado antes.
-  depends_on = [module.network]
+  source              = "../../modules/database"
+  name                = "sql-${local.name_prefix}-${random_string.suffix.result}"
+  resource_group_name = azurerm_resource_group.this.name
+  location            = var.location
+  sku_name            = var.db_sku_name
+  tags                = local.tags
 }
 
 module "keyvault" {

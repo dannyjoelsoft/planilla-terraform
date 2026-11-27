@@ -3,15 +3,34 @@ variable "subscription_id" {
   type        = string
 }
 
-variable "environment" {
-  description = "Nombre corto del entorno (dev, prod)."
+variable "location" {
+  description = "Región de Azure para el estado remoto."
   type        = string
-  default     = "dev"
 }
 
-variable "location" {
-  type    = string
-  default = "eastus2"
+variable "project_name" {
+  description = "Identificador corto del proyecto usado en los nombres de los recursos."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z0-9-]{3,12}$", var.project_name))
+    error_message = "project_name debe contener de 3 a 12 letras minúsculas, números o guiones."
+  }
+}
+
+variable "environment" {
+  description = "Nombre del entorno de despliegue."
+  type        = string
+}
+
+variable "departamento" {
+  description = "Nombre del departamento que despliegue."
+  type        = string
+}
+
+variable "creadopor" {
+  description = "Nombre del autor que despliegue."
+  type        = string
 }
 
 variable "address_space" {
@@ -36,13 +55,9 @@ variable "web_image_tag" {
 }
 
 variable "db_sku_name" {
-  type    = string
-  default = "B_Standard_B1ms"
-}
-
-variable "db_backup_retention_days" {
-  type    = number
-  default = 7
+  description = "SKU de Azure SQL Database para el entorno dev."
+  type        = string
+  default     = "Basic"
 }
 
 variable "storage_replication_type" {

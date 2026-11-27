@@ -1,5 +1,5 @@
 variable "name" {
-  description = "Nombre global del servidor PostgreSQL."
+  description = "Nombre global del servidor SQL Server."
   type        = string
 }
 
@@ -8,15 +8,6 @@ variable "resource_group_name" {
 }
 
 variable "location" {
-  type = string
-}
-
-variable "subnet_id" {
-  description = "Subnet delegada a Microsoft.DBforPostgreSQL/flexibleServers."
-  type        = string
-}
-
-variable "private_dns_zone_id" {
   type = string
 }
 
@@ -31,18 +22,15 @@ variable "database_name" {
 }
 
 variable "sku_name" {
-  type    = string
-  default = "B_Standard_B1ms"
+  description = "SKU de Azure SQL Database (ej. Basic, S0)."
+  type        = string
+  default     = "Basic"
 }
 
-variable "storage_mb" {
-  type    = number
-  default = 32768
-}
-
-variable "backup_retention_days" {
-  type    = number
-  default = 7
+variable "max_size_gb" {
+  description = "Tamaño máximo en GB para la base de datos."
+  type        = number
+  default     = 2
 }
 
 variable "tags" {

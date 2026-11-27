@@ -1,34 +1,37 @@
-# Sin caracteres especiales para no tener que codificar la contraseña en DATABASE_URL.
-resource "random_password" "admin" {
-  length  = 32
-  special = false
+resource "random_password" "rp_01" {
+  length           = 32
+  special          = true
+  override_special = "!#$%&*-_=+?"
+  min_upper        = 2
+  min_lower        = 2
+  min_numeric      = 2
+  min_special      = 2
 }
 
-resource "azurerm_postgresql_flexible_server" "this" {
+resource "azurerm_mssql_server" "sql_01" {
   name                          = var.name
   resource_group_name           = var.resource_group_name
   location                      = var.location
-  version                       = "16"
-  delegated_subnet_id           = var.subnet_id
-  private_dns_zone_id           = var.private_dns_zone_id
-  public_network_access_enabled = false
+  version                       = "12.0"
   administrator_login           = var.admin_login
-  administrator_password        = random_password.admin.result
-  sku_name                      = var.sku_name
-  storage_mb                    = var.storage_mb
-  backup_retention_days         = var.backup_retention_days
-  geo_redundant_backup_enabled  = false
+  administrator_login_password  = random_password.rp_01.result
+  minimum_tls_version           = "1.2"
+  public_network_access_enabled = true
   tags                          = var.tags
-
-  lifecycle {
-    # Azure asigna la zona automáticamente; evita diffs perpetuos.
-    ignore_changes = [zone]
-  }
 }
 
-resource "azurerm_postgresql_flexible_server_database" "this" {
-  name      = var.database_name
-  server_id = azurerm_postgresql_flexible_server.this.id
-  charset   = "UTF8"
-  collation = "en_US.utf8"
+resource "azurerm_mssql_firewall_rule" "sqlfr_01" {
+  name             = "AllowAllWindowsAzureIps"
+  server_id        = azurerm_mssql_server.sql_01.id
+  start_ip_address = "0.0.0.0"
+  end_ip_address   = "0.0.0.0"
+}
+
+resource "azurerm_mssql_database" "sqldb_01" {
+  name        = var.database_name
+  server_id   = azurerm_mssql_server.sql_01.id
+  collation   = "SQL_Latin1_General_CP1_CI_AS"
+  sku_name    = var.sku_name
+  max_size_gb = var.max_size_gb
+  tags        = var.tags
 }

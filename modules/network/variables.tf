@@ -3,6 +3,11 @@ variable "name_prefix" {
   type        = string
 }
 
+variable "compact" {
+  description = "Nombres globales sin guiones (ACR, Storage) con sufijo aleatorio."
+  type        = string
+}
+
 variable "resource_group_name" {
   type = string
 }

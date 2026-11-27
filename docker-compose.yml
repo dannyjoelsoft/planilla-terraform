@@ -1,0 +1,65 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: planilla-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+      MSSQL_PID: "Developer"
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql
+    networks:
+      - planilla-network
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ../planilla-backend
+      dockerfile: Dockerfile
+    container_name: planilla-api
+    depends_on:
+      - sqlserver
+    ports:
+      - "3001:3001"
+    environment:
+      DATABASE_URL: "sqlserver://sqlserver:1433;database=${DB_DATA};user=${DB_USER};password=${DB_PASSWORD};encrypt=true;trustServerCertificate=true"
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      STORAGE_ROOT: "/data/storage"
+      ADMIN_EMAIL: "admin@padova.local"
+      ADMIN_PASSWORD: "admin123"
+      CORS_ORIGIN: "http://localhost:3000"
+      PORT: 3001
+      COOKIE_SECURE: "false"
+    volumes:
+      - storage_data:/data/storage
+    networks:
+      - planilla-network
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ../planilla-frontend
+      dockerfile: Dockerfile
+      args:
+        API_URL: "http://backend:3001"
+    container_name: planilla-web
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+    environment:
+      API_URL: "http://backend:3001"
+    networks:
+      - planilla-network
+    restart: unless-stopped
+
+volumes:
+  mssql_data:
+  storage_data:
+
+networks:
+  planilla-network:
+    driver: bridge

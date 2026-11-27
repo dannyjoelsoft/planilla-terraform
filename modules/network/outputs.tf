@@ -1,19 +1,7 @@
 output "vnet_id" {
-  value = azurerm_virtual_network.this.id
+  value = azurerm_virtual_network.vm_01.id
 }
 
 output "aca_subnet_id" {
-  value = azurerm_subnet.aca.id
-}
-
-output "pg_subnet_id" {
-  value = azurerm_subnet.pg.id
-}
-
-output "pg_private_dns_zone_id" {
-  value = azurerm_private_dns_zone.pg.id
-}
-
-output "pg_dns_link_id" {
-  value = azurerm_private_dns_zone_virtual_network_link.pg.id
+  value = azurerm_subnet.sn_01.id
 }

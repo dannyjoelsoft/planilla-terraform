@@ -1,4 +1,4 @@
-resource "azurerm_log_analytics_workspace" "this" {
+resource "azurerm_log_analytics_workspace" "law_01" {
   name                = "log-${var.name_prefix}"
   resource_group_name = var.resource_group_name
   location            = var.location
@@ -7,8 +7,8 @@ resource "azurerm_log_analytics_workspace" "this" {
   tags                = var.tags
 }
 
-resource "azurerm_user_assigned_identity" "apps" {
-  name                = "id-${var.name_prefix}-apps"
+resource "azurerm_user_assigned_identity" "uai_01" {
+  name                = "uai-${var.name_prefix}-apps"
   resource_group_name = var.resource_group_name
   location            = var.location
   tags                = var.tags
@@ -17,20 +17,20 @@ resource "azurerm_user_assigned_identity" "apps" {
 resource "azurerm_role_assignment" "acr_pull" {
   scope                = var.acr_id
   role_definition_name = "AcrPull"
-  principal_id         = azurerm_user_assigned_identity.apps.principal_id
+  principal_id         = azurerm_user_assigned_identity.uai_01.principal_id
 }
 
 resource "azurerm_role_assignment" "kv_secrets_user" {
   scope                = var.key_vault_id
   role_definition_name = "Key Vault Secrets User"
-  principal_id         = azurerm_user_assigned_identity.apps.principal_id
+  principal_id         = azurerm_user_assigned_identity.uai_01.principal_id
 }
 
-resource "azurerm_container_app_environment" "this" {
+resource "azurerm_container_app_environment" "cae_01" {
   name                       = "cae-${var.name_prefix}"
   resource_group_name        = var.resource_group_name
   location                   = var.location
-  log_analytics_workspace_id = azurerm_log_analytics_workspace.this.id
+  log_analytics_workspace_id = azurerm_log_analytics_workspace.law_01.id
   infrastructure_subnet_id   = var.subnet_id
   tags                       = var.tags
 
@@ -45,9 +45,9 @@ resource "azurerm_container_app_environment" "this" {
   }
 }
 
-resource "azurerm_container_app_environment_storage" "files" {
+resource "azurerm_container_app_environment_storage" "caes_01" {
   name                         = "storage"
-  container_app_environment_id = azurerm_container_app_environment.this.id
+  container_app_environment_id = azurerm_container_app_environment.cae_01.id
   account_name                 = var.storage_account_name
   share_name                   = var.storage_share_name
   access_key                   = var.storage_access_key
@@ -55,9 +55,9 @@ resource "azurerm_container_app_environment_storage" "files" {
 }
 
 # ---------------------------------------------------------------- Frontend
-resource "azurerm_container_app" "web" {
+resource "azurerm_container_app" "ca_web" {
   name                         = "planilla-web"
-  container_app_environment_id = azurerm_container_app_environment.this.id
+  container_app_environment_id = azurerm_container_app_environment.cae_01.id
   resource_group_name          = var.resource_group_name
   revision_mode                = "Single"
   workload_profile_name        = "Consumption"
@@ -65,12 +65,12 @@ resource "azurerm_container_app" "web" {
 
   identity {
     type         = "UserAssigned"
-    identity_ids = [azurerm_user_assigned_identity.apps.id]
+    identity_ids = [azurerm_user_assigned_identity.uai_01.id]
   }
 
   registry {
     server   = var.acr_login_server
-    identity = azurerm_user_assigned_identity.apps.id
+    identity = azurerm_user_assigned_identity.uai_01.id
   }
 
   ingress {
@@ -98,10 +98,10 @@ resource "azurerm_container_app" "web" {
 }
 
 # --------------------------------------------------------------------- API
-resource "azurerm_container_app" "api" {
+resource "azurerm_container_app" "ca_api" {
   # El frontend construye su imagen con API_URL=http://planilla-api: no cambiar el nombre.
   name                         = "planilla-api"
-  container_app_environment_id = azurerm_container_app_environment.this.id
+  container_app_environment_id = azurerm_container_app_environment.cae_01.id
   resource_group_name          = var.resource_group_name
   revision_mode                = "Single"
   workload_profile_name        = "Consumption"
@@ -109,12 +109,12 @@ resource "azurerm_container_app" "api" {
 
   identity {
     type         = "UserAssigned"
-    identity_ids = [azurerm_user_assigned_identity.apps.id]
+    identity_ids = [azurerm_user_assigned_identity.uai_01.id]
   }
 
   registry {
     server   = var.acr_login_server
-    identity = azurerm_user_assigned_identity.apps.id
+    identity = azurerm_user_assigned_identity.uai_01.id
   }
 
   dynamic "secret" {
@@ -122,7 +122,7 @@ resource "azurerm_container_app" "api" {
     content {
       name                = lower(secret.key)
       key_vault_secret_id = secret.value
-      identity            = azurerm_user_assigned_identity.apps.id
+      identity            = azurerm_user_assigned_identity.uai_01.id
     }
   }
 
@@ -172,7 +172,7 @@ resource "azurerm_container_app" "api" {
       }
       env {
         name  = "CORS_ORIGIN"
-        value = "https://${azurerm_container_app.web.ingress[0].fqdn}"
+        value = "https://${azurerm_container_app.ca_web.ingress[0].fqdn}"
       }
       env {
         name  = "COOKIE_SECURE"
@@ -201,7 +201,7 @@ resource "azurerm_container_app" "api" {
     volume {
       name         = "storage"
       storage_type = "AzureFile"
-      storage_name = azurerm_container_app_environment_storage.files.name
+      storage_name = azurerm_container_app_environment_storage.caes_01.name
     }
   }
 

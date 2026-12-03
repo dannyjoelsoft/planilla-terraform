@@ -1,14 +1,24 @@
+resource "random_string" "rs_suffix" {
+  length  = 6
+  special = false
+  upper   = false
+}
+
 terraform {
-  required_version = ">= 1.9"
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 4.0"
+      version = "~>3.0"
     }
-    random = {
-      source  = "hashicorp/random"
-      version = "~> 3.6"
-    }
+  }
+}
+
+locals {
+  suffix = random_string.rs_suffix.result
+  tags = {
+    project      = var.project_name
+    managed_by   = var.creadopor
+    departamento = var.departamento
   }
 }
 
@@ -17,32 +27,33 @@ provider "azurerm" {
   subscription_id = var.subscription_id
 }
 
-resource "azurerm_resource_group" "rg_01" {
+resource "azurerm_resource_group" "tfstate" {
   name     = "rg-${var.project_name}-${var.location}"
-  location = var.location
-  tags     = local.tags
+  location = "westcentralus"
 }
 
-resource "azurerm_storage_account" "sa_01" {
-  name                            = "sa${var.project_name}${random_string.rs_suffix.result}"
-  resource_group_name             = azurerm_resource_group.rg_01.name
-  location                        = azurerm_resource_group.rg_01.location
+resource "azurerm_storage_account" "tfstate" {
+  name                            = "sa${var.project_name}${local.suffix}"
+  resource_group_name             = azurerm_resource_group.tfstate.name
+  location                        = azurerm_resource_group.tfstate.location
   account_tier                    = "Standard"
   account_replication_type        = "LRS"
   min_tls_version                 = "TLS1_2"
   allow_nested_items_to_be_public = false
   tags                            = local.tags
-
-  blob_properties {
-    versioning_enabled = true
-    delete_retention_policy {
-      days = 30
-    }
-  }
 }
 
-resource "azurerm_storage_container" "sc_01" {
+resource "azurerm_storage_container" "tfstate" {
   name                  = "sc-${var.project_name}-${var.location}"
-  storage_account_id    = azurerm_storage_account.sa_01.id
+  storage_account_name  = azurerm_storage_account.tfstate.name
   container_access_type = "private"
+}
+
+resource "azurerm_container_registry" "acr" {
+  name                = "acr${var.project_name}${var.location}"
+  resource_group_name = azurerm_resource_group.tfstate.name
+  location            = azurerm_resource_group.tfstate.location
+  sku                 = "Basic"
+  admin_enabled       = false
+  tags                = local.tags
 }

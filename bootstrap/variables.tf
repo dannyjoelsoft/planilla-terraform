@@ -10,7 +10,7 @@ variable "location" {
 
 variable "project_name" {
   description = "Identificador corto del proyecto usado en los nombres de los recursos."
-  type        = string  
+  type        = string
 
   validation {
     condition     = can(regex("^[a-z0-9-]{3,12}$", var.project_name))
@@ -20,10 +20,10 @@ variable "project_name" {
 
 variable "departamento" {
   description = "Nombre del departamento que despliegue."
-  type        = string  
+  type        = string
 }
 
 variable "creadopor" {
   description = "Nombre del autor que despliegue."
-  type        = string  
+  type        = string
 }

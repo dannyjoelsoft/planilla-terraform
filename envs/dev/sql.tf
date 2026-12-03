@@ -1,4 +1,4 @@
-resource "random_password" "rp_01" {
+resource "random_password" "sql_admin_password" {
   length           = 32
   special          = true
   override_special = "!#$%&*-_=+?"
@@ -9,18 +9,19 @@ resource "random_password" "rp_01" {
 }
 
 resource "azurerm_mssql_server" "sql_01" {
-  name                          = var.name
-  resource_group_name           = var.resource_group_name
-  location                      = var.location
+  name                          = "sql-${var.project_name}-${var.location}-${var.environment}"
+  resource_group_name           = data.azurerm_resource_group.main.name
+  location                      = data.azurerm_resource_group.main.location
   version                       = "12.0"
-  administrator_login           = var.admin_login
-  administrator_login_password  = random_password.rp_01.result
+  administrator_login           = "${var.admin_login}-${var.environment}"
+  administrator_login_password  = random_password.sql_admin_password.result
   minimum_tls_version           = "1.2"
-  public_network_access_enabled = true
-  tags                          = var.tags
+  public_network_access_enabled = var.sql_public_network_access_enabled
+  tags                          = local.tags
 }
 
 resource "azurerm_mssql_firewall_rule" "sqlfr_01" {
+  count            = var.sql_public_network_access_enabled ? 1 : 0
   name             = "AllowAllWindowsAzureIps"
   server_id        = azurerm_mssql_server.sql_01.id
   start_ip_address = "0.0.0.0"
@@ -28,10 +29,10 @@ resource "azurerm_mssql_firewall_rule" "sqlfr_01" {
 }
 
 resource "azurerm_mssql_database" "sqldb_01" {
-  name        = var.database_name
+  name        = "${var.database_name}-${var.environment}"
   server_id   = azurerm_mssql_server.sql_01.id
   collation   = "SQL_Latin1_General_CP1_CI_AS"
   sku_name    = var.sku_name
   max_size_gb = var.max_size_gb
-  tags        = var.tags
+  tags        = local.tags
 }

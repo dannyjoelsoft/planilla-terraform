@@ -1,0 +1,22 @@
+# Copia este archivo como terraform.tfvars y ajusta los valores para tu suscripción.
+subscription_id = "00000000-0000-0000-0000-000000000000"
+
+location     = "westcentralus"
+project_name = "marisys"
+departamento = "TI"
+creadopor    = "Equipo Plataforma"
+
+max_size_gb   = 2
+sku_name      = "Basic"
+database_name = "SistemaBase"
+admin_login   = "admin"
+
+api_image_name             = "monolitomodular:latest"
+web_image_name             = "marisys:latest"
+api_aspnetcore_environment = "Development"
+database_auto_initialize   = true
+
+# Red y conectividad privada (opcional, usan valores por defecto si se omiten)
+vnet_address_space                = "10.20.0.0/16"
+sql_public_network_access_enabled = false
+kv_public_network_access_enabled  = true

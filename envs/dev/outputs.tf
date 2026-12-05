@@ -14,12 +14,20 @@ output "key_vault_uri" {
   value = azurerm_key_vault.kv_01.vault_uri
 }
 
+output "storage_account_name" {
+  value = azurerm_storage_account.sa_storage.name
+}
+
+output "storage_share_name" {
+  value = azurerm_storage_share.storage.name
+}
+
 output "log_analytics_workspace_name" {
   value = azurerm_log_analytics_workspace.law_01.name
 }
 
 output "container_app_environment_name" {
-  value = azurerm_container_app_environment.aca_01.name
+  value = azurerm_container_app_environment.cae_01.name
 }
 
 output "web_container_app_name" {
@@ -34,12 +42,8 @@ output "api_container_app_name" {
   value = azurerm_container_app.ca_api.name
 }
 
-output "api_app_url" {
-  value = local.api_app_url
-}
-
-output "api_base_url" {
-  value = "${local.api_app_url}/api/v1"
+output "api_internal_url" {
+  value = local.api_internal_url
 }
 
 output "mssql_server_name" {
@@ -56,6 +60,16 @@ output "mssql_database_name" {
 
 output "administrator_login_name" {
   value = azurerm_mssql_server.sql_01.administrator_login
+}
+
+output "admin_email" {
+  value = var.admin_email
+}
+
+output "admin_password" {
+  description = "Clave del admin inicial: terraform output -raw admin_password"
+  value       = random_password.admin_password.result
+  sensitive   = true
 }
 
 output "managed_identity_client_id" {
@@ -75,7 +89,7 @@ output "vnet_id" {
 }
 
 output "aca_subnet_id" {
-  value = azurerm_subnet.snet_aca.id
+  value = azurerm_subnet.snet_cae.id
 }
 
 output "private_endpoints_subnet_id" {

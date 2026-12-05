@@ -1,70 +1,116 @@
 # planilla-terraform
 
-Infraestructura de **Planilla Web** en Azure, definida con Terraform.
+Infraestructura de **Planilla Web** en Azure, definida con Terraform (`hashicorp/azurerm ~> 5.0`).
 
 | Repo | Descripción |
 |------|-------------|
 | [planilla-web](https://github.com/djfernandez/planilla-web) | Paraguas: visión general y `docker-compose` local |
-| [planilla-backend](https://github.com/djfernandez/planilla-backend) | API NestJS (imagen `planilla-api`) |
-| [planilla-frontend](https://github.com/djfernandez/planilla-frontend) | Next.js (imagen `planilla-web`) |
+| [planilla-backend](https://github.com/djfernandez/planilla-backend) | API NestJS + Prisma + SQL Server (`planilla-api`) |
+| [planilla-frontend](https://github.com/djfernandez/planilla-frontend) | Next.js 15 (`planilla-web`) |
 | [planilla-docs](https://github.com/djfernandez/planilla-docs) | Arquitectura (incluye el diagrama de despliegue en Azure) |
 | **planilla-terraform** | Este repo |
 
-## Arquitectura
+## Arquitectura en Azure (`envs/dev`)
 
 ```mermaid
 flowchart TB
-  user["Usuarios"] -- HTTPS --> web
-  subgraph rg["rg-planilla-ENV"]
-    subgraph vnet["VNet (10.20.0.0/16 dev, 10.30.0.0/16 prod)"]
-      subgraph cae["Container Apps Environment (snet-aca /23)"]
-        web["planilla-web: ingress externo :3000"]
-        api["planilla-api: ingress interno :3001"]
+  user["Usuarios / Navegador (HTTPS)"] --> ca_web
+  tf["Terraform Local / CI"] -. "Key Vault Secrets Officer" .-> kv
+
+  subgraph rg["rg-planilla-westcentralus"]
+    subgraph vnet["vnet-planilla-westcentralus-dev (10.20.0.0/16)"]
+      subgraph snet_cae["snet-cae-planilla-dev (10.20.0.0/23 · Delegada Microsoft.App/environments)"]
+        subgraph cae["cae-planilla-westcentralus-dev (Consumption)"]
+          ca_web["ca-planilla-web-dev (:3000 · Ingress externo)"]
+          ca_api["ca-planilla-api-dev (:3001 · Ingress interno http://ca-planilla-api-dev)"]
+        end
+      end
+      subgraph snet_pe["snet-pe-planilla-dev (10.20.2.0/24 · Private Endpoints)"]
+        pe_sql["pe-sql-planilla-dev"]
+        pe_kv["pe-kv-planilla-dev"]
       end
     end
-    sql[("Azure SQL Database (Basic dev / S0 prod)")]
-    acr["ACR"]
-    kv["Key Vault"]
-    sa[("Storage: Azure Files 'storage'")]
-    law["Log Analytics"]
+
+    dns_sql["Private DNS: privatelink.database.windows.net"]
+    dns_kv["Private DNS: privatelink.vaultcore.azure.net"]
+    sql_srv["Azure SQL Server: sql-planilla-westcentralus-dev (Public access OFF)"]
+    sqldb[("Azure SQL DB: planilla-dev (Basic 2 GB)")]
+    kv["Key Vault: kv-planilla-dev-xxxx (RBAC)"]
+    sa[("Azure Files: stplanilladevxxxx / share 'storage' (5 GB)")]
+    acr["ACR Basic: acrplanillawestcentralus (Bootstrap)"]
+    law["Log Analytics: law-planilla-westcentralus-dev"]
   end
-  web -- "http://planilla-api" --> api
-  api --> sql
-  api -- "/data/storage" --> sa
-  api -. secretos .-> kv
-  web & api -. pull .-> acr
+
+  ca_web -- "Next.js rewrite /api/* -> http://ca-planilla-api-dev" --> ca_api
+  ca_api -- "TCP 1433 (privado)" --> pe_sql --> sql_srv --> sqldb
+  ca_api -. "Secretos (privado)" .-> pe_kv --> kv
+  ca_api -- "/data/storage (ReadWrite)" --> sa
+  dns_sql -. "VNet Link" .- vnet
+  dns_kv -. "VNet Link" .- vnet
+  ca_web & ca_api -. "AcrPull (UAI)" .-> acr
   cae -.-> law
 ```
 
 ## Estructura
 
 ```text
-bootstrap/            Estado remoto (RG + Storage Account + container tfstate). Se aplica una vez.
-modules/
-  network/            VNet y subred delegada para ACA
-  registry/           Azure Container Registry
-  database/           Azure SQL Server + Database "planilla" y contraseña generada
-  storage/            Storage Account + file share para STORAGE_ROOT
-  keyvault/           Key Vault (RBAC) + secretos: DATABASE-URL, JWT-*, ADMIN-PASSWORD
-  container_apps/     Log Analytics, entorno, identidad administrada, apps planilla-web y planilla-api
+bootstrap/            Estado remoto (RG + Storage Account tfstate + ACR Basic). Se aplica una vez.
 envs/
-  dev/                Basic, LRS, escala a 0
-  prod/               S0, ZRS, mínimo 1 réplica, purge protection
+  dev/
+    backend.tf        Configuración de backend remoto azurerm (backend.hcl)
+    main.tf           Providers, data sources (RG, ACR), locals e identidad administrada (UAI)
+    network.tf        VNet, subredes (snet-cae, snet-pe), Private DNS Zones y Private Endpoints
+    sql.tf            Azure SQL Server + Database "planilla-dev" (Basic) y firewall condicional
+    storage.tf        Storage Account + Azure File Share "storage" (5 GB) montado en ACA
+    keyvault.tf       Key Vault (RBAC) + secretos: database-url, jwt-*, admin-password, sql-admin-password
+    container_apps.tf Log Analytics, CAE (Consumption), ca-planilla-web-dev y ca-planilla-api-dev
+    variables.tf      Variables del entorno dev
+    outputs.tf        URLs, IPs privadas, nombre de storage y admin_password (sensitive)
+    terraform.tfvars  Parámetros del entorno dev (ignorado si contiene valores locales)
 docker-compose.yml    Orquestación local del stack completo (SQL Server 2022, API y Frontend)
 .dockerignore         Exclusión de archivos de Terraform, estados y secretos para Docker
 ```
 
-| Parámetro | dev | prod |
-|-----------|-----|------|
-| VNet | 10.20.0.0/16 | 10.30.0.0/16 |
-| Azure SQL Database | `Basic` (5 DTUs, 2 GB) | `S0` (10 DTUs, 250 GB) |
-| Storage | LRS | ZRS |
-| Réplicas api/web | 0–1 | 1–3 |
-| Purge protection en Key Vault | no | sí |
+| Parámetro (`envs/dev`) | Valor por defecto |
+|---|---|
+| VNet / Subredes | `10.20.0.0/16` (`snet-cae` `/23`, `snet-pe` `/24`) |
+| Azure SQL Database | `Basic`, `2 GB` (`sql_public_network_access_enabled = false`) |
+| Storage (Azure Files) | `LRS`, cuota `5 GB`, share `storage` montado en `/data/storage` |
+| Réplicas `ca-planilla-api-dev` | `1–1` (puerto `3001`, probe `/api/health`) |
+| Réplicas `ca-planilla-web-dev` | `1–2` (puerto `3000`, probe `/login`) |
+| Key Vault | RBAC habilitado, `kv_public_network_access_enabled = true` para Terraform local |
+
+## Almacenamiento Persistente (Azure Files)
+
+El backend (`ca-planilla-api-dev`) tiene configurado `STORAGE_ROOT=/data/storage`, montado sobre el recurso compartido **Azure Files** (`storage`) definido en `envs/dev/storage.tf` y `envs/dev/container_apps.tf`. Todos los archivos binarios gestionados por `StorageService` persisten fuera del contenedor:
+
+| Carpeta dentro de `/data/storage` | Tipo de archivo |
+|---|---|
+| `planillas/{userId}/{serie}-{numero}.pdf` | PDFs generados de planillas de movilidad |
+| `comprobantes/{userId}/{serie}-{numero}/{timestamp}-{nombre}` | Comprobantes adjuntos por administradores |
+| `firmas/{userId}.png` | Rúbricas digitales de usuarios |
+| `consentimientos/{userId}.pdf` | PDFs de consentimiento de firma |
+| `logos/{empresaId}.{ext}` | Logos de empresas (PNG, JPG o WEBP) |
+
+### Verificar archivos guardados en Azure Files
+
+Desde `envs/dev/` tras desplegar y subir archivos en la aplicación:
+
+```bash
+ST=$(terraform output -raw storage_account_name)
+SHARE=$(terraform output -raw storage_share_name)
+
+# Listar carpetas raíz en el File Share (requiere rol Storage File Data Privileged Reader o clave de cuenta)
+az storage file list --account-name $ST --share-name $SHARE --auth-mode key -o table
+
+# Listar subcarpetas específicas (ej. firmas o planillas)
+az storage file list --account-name $ST --share-name $SHARE --path firmas --auth-mode key -o table
+az storage file list --account-name $ST --share-name $SHARE --path planillas --auth-mode key -o table
+```
 
 ## Entorno local con Docker Compose
 
-Para validar la aplicación localmente antes de desplegar en Azure (o para desarrollo sin conexión a la nube), puedes levantar toda la arquitectura con `docker-compose.yml`:
+Para validar la aplicación localmente antes de desplegar en Azure:
 
 ```bash
 # Levantar SQL Server 2022, backend y frontend en segundo plano
@@ -77,85 +123,72 @@ docker-compose logs -f
 docker-compose down
 ```
 
-- **Frontend**: http://localhost:3000
-- **API Backend**: http://localhost:3001/api/health
-- **SQL Server 2022**: `localhost:1433` (usuario: `sa`, contraseña: `YourPassword123!`)
+- **Frontend**: `http://localhost:3000`
+- **API Backend**: `http://localhost:3001/api/health`
+- **SQL Server 2022**: `localhost:1433`
 - **Archivos**: Montados en el volumen `storage_data` en `/data/storage`.
 
 ## Requisitos
 
 - Terraform >= 1.9 (`.terraform-version`)
-- Azure CLI con `az login`. La cuenta necesita el rol **Owner**, o **Contributor + User Access Administrator**, porque Terraform crea role assignments
-- Docker, para construir y subir las imágenes
+- Azure CLI con `az login` y permisos **Owner** (o **Contributor + User Access Administrator**) para crear role assignments
+- Resource providers registrados en la suscripción (en `azurerm ~> 5.0` no se registran automáticamente): `Microsoft.App`, `Microsoft.Network`, `Microsoft.Sql`, `Microsoft.Storage`, `Microsoft.KeyVault`, `Microsoft.ContainerRegistry`, `Microsoft.OperationalInsights`
+- Docker para construir y subir las imágenes al ACR
 
-## Despliegue paso a paso
+## Despliegue en Azure paso a paso
 
-### 1. Estado remoto (una sola vez)
+### 1. Bootstrap: estado remoto y ACR (una sola vez)
 
 ```bash
 cd bootstrap
 terraform init
-terraform apply -var subscription_id=<SUB_ID>
+terraform apply
 terraform output -raw backend_hcl
 ```
 
-### 2. Configurar el entorno
+Copia el bloque `backend_hcl` resultante en `envs/dev/backend.hcl`.
+
+### 2. Construir y subir imágenes al ACR
+
+> **Importante:** `planilla-frontend/Dockerfile` resuelve `API_URL` en **tiempo de build** para los rewrites de Next.js (`/api/*`). Usa el nombre interno del Container App de la API (`http://ca-planilla-api-dev`).
+
+```bash
+ACR=$(cd bootstrap && terraform output -raw container_registry_name)
+az acr login --name $ACR
+
+# Backend (NestJS + Prisma + SQL Server)
+docker build -t $ACR.azurecr.io/planilla-api:v1 ../planilla-backend
+docker push $ACR.azurecr.io/planilla-api:v1
+
+# Frontend (Next.js 15)
+docker build --build-arg API_URL=http://ca-planilla-api-dev -t $ACR.azurecr.io/planilla-web:v1 ../planilla-frontend
+docker push $ACR.azurecr.io/planilla-web:v1
+```
+
+### 3. Desplegar el entorno `dev`
 
 ```bash
 cd envs/dev
-cp backend.hcl.example backend.hcl          # pega los valores del paso 1
-cp terraform.tfvars.example terraform.tfvars
 terraform init -backend-config=backend.hcl
-```
-
-### 3. Crear el ACR y subir las imágenes
-
-Las Container Apps necesitan que las imágenes ya existan, así que primero se crea solo el registro:
-
-```bash
-terraform apply -target=module.registry
-ACR=$(terraform output -raw acr_name)
-az acr login --name $ACR
-
-# desde planilla-backend
-docker build -t $ACR.azurecr.io/planilla-api:v1 .
-docker push $ACR.azurecr.io/planilla-api:v1
-
-# desde planilla-frontend (API_URL es build-arg: Next.js resuelve los rewrites en build)
-docker build --build-arg API_URL=http://planilla-api -t $ACR.azurecr.io/planilla-web:v1 .
-docker push $ACR.azurecr.io/planilla-web:v1
-
-# O alternativamente, construyendo ambas imágenes desde planilla-terraform con docker-compose:
-# docker-compose build
-# docker tag planilla-api $ACR.azurecr.io/planilla-api:v1
-# docker tag planilla-web $ACR.azurecr.io/planilla-web:v1
-# docker push $ACR.azurecr.io/planilla-api:v1
-# docker push $ACR.azurecr.io/planilla-web:v1
-```
-
-### 4. Desplegar todo
-
-```bash
+terraform plan
 terraform apply
-terraform output web_url
-terraform output -raw admin_password    # clave del admin inicial
 ```
 
-### Nuevas versiones
+### 4. Consultar salidas del despliegue
 
-Construye y sube las imágenes con un tag nuevo, cambia `api_image_tag` / `web_image_tag` en `terraform.tfvars` y ejecuta `terraform apply`. Container Apps crea una revisión nueva.
+```bash
+terraform output web_app_url
+terraform output api_internal_url
+terraform output admin_email
+terraform output -raw admin_password
+terraform output storage_account_name
+terraform output storage_share_name
+```
 
-## Seguridad
+## Seguridad y Notas
 
-- Los secretos (JWT, contraseña de BD y del admin) se **generan** con `random_password` y se guardan en Key Vault. Las apps los leen con una identidad administrada (`Key Vault Secrets User`), sin claves en el código.
-- **El estado de Terraform contiene esos secretos.** El backend remoto es privado y tiene versionado. No lo compartas ni lo subas a git; `.gitignore` excluye `*.tfstate` y `*.tfvars`.
-- Azure SQL Server tiene TLS 1.2 forzado y permite acceso a servicios de Azure (`AllowAllWindowsAzureIps`). La API solo acepta tráfico del entorno de Container Apps.
-- El ACR no usa usuario admin; el pull se hace con `AcrPull` sobre la identidad administrada.
-
-## Notas y mejoras pendientes
-
-- **Propagación de RBAC**: en el primer `apply`, la creación de secretos o apps puede fallar si los role assignments todavía no se propagaron (tarda 1–2 minutos). Basta con volver a ejecutar `terraform apply`.
-- **Migraciones**: `docker-entrypoint.sh` del backend ejecuta `prisma migrate deploy` y el seed en cada arranque. Con varias réplicas conviene moverlo a un **Container Apps Job** que corra antes del despliegue.
-- **Azure Files** usa la clave de la Storage Account (requisito de Container Apps). Se puede restringir con private endpoint en una fase posterior.
-- **CI/CD**: queda pendiente agregar GitHub Actions para build/push al ACR y `terraform plan`/`apply` con OIDC.
-- **Costo**: dev cuesta unos USD 15–25 al mes (Azure SQL Basic + ACR Basic + Storage + Log Analytics; las apps escalan a 0). Es una estimación: confírmala con la [calculadora de precios de Azure](https://azure.microsoft.com/pricing/calculator/).
+- **Aislamiento de red**: `ca-planilla-api-dev` y `ca-planilla-web-dev` corren inyectados en la VNet (`snet-cae-planilla-dev`). La API tiene ingress interno (`external_enabled = false`) y se comunica con Azure SQL y Key Vault mediante **Private Endpoints** (`snet-pe-planilla-dev`) y **Private DNS Zones**.
+- **SQL Server**: `public_network_access_enabled = false` por defecto; solo es accesible desde la VNet.
+- **Key Vault**: mantiene `kv_public_network_access_enabled = true` por defecto para que Terraform ejecutado localmente pueda crear y actualizar los secretos (`database-url`, `jwt-access-secret`, `jwt-refresh-secret`, `admin-password`, `sql-admin-password`). En tiempo de ejecución, `ca-planilla-api-dev` resuelve el Key Vault hacia su Private Endpoint usando la identidad administrada (`Key Vault Secrets User`).
+- **Propagación de RBAC**: en el primer `apply`, la creación de secretos o apps puede tardar 1–2 minutos mientras se propagan los role assignments; si falla por permisos recién asignados, vuelve a ejecutar `terraform apply`.
+- **Migraciones**: `docker-entrypoint.sh` ejecuta `npx prisma migrate deploy` y `node prisma/seed.js` al arrancar `ca-planilla-api-dev`, por eso `api_max_replicas` se mantiene en `1` en `dev`.

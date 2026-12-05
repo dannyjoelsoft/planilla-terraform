@@ -7,14 +7,14 @@ resource "azurerm_virtual_network" "vnet_01" {
 }
 
 # Subred /23 delegada al Container Apps Environment (Workload Profiles - Consumption).
-resource "azurerm_subnet" "snet_aca" {
-  name                 = "snet-aca-${var.project_name}-${var.environment}"
+resource "azurerm_subnet" "snet_cae" {
+  name                 = "snet-cae-${var.project_name}-${var.environment}"
   resource_group_name  = data.azurerm_resource_group.main.name
   virtual_network_name = azurerm_virtual_network.vnet_01.name
   address_prefixes     = [cidrsubnet(var.vnet_address_space, 7, 0)]
 
   delegation {
-    name = "aca-delegation"
+    name = "cae-delegation"
 
     service_delegation {
       name    = "Microsoft.App/environments"

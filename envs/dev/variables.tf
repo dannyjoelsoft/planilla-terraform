@@ -54,16 +54,26 @@ variable "max_size_gb" {
   type        = number
 }
 
-variable "api_image_name" {
-  description = "Nombre y tag de la imagen del backend en ACR (ej. monolitomodular:latest)."
+variable "admin_email" {
+  description = "Correo del usuario administrador inicial que crea el seed."
   type        = string
-  default     = "monolitomodular:latest"
+  default     = "admin@padova.local"
+}
+
+variable "storage_replication_type" {
+  description = "Tipo de replicación de la Storage Account para archivos (LRS, ZRS, etc.)."
+  type        = string
+  default     = "LRS"
+}
+
+variable "api_image_name" {
+  description = "Nombre y tag de la imagen del backend en ACR (ej. planilla-api:v1)."
+  type        = string
 }
 
 variable "web_image_name" {
-  description = "Nombre y tag de la imagen del frontend en ACR (ej. marisys:latest)."
+  description = "Nombre y tag de la imagen del frontend en ACR (ej. planilla-web:v1)."
   type        = string
-  default     = "marisys:latest"
 }
 
 variable "api_cpu" {
@@ -87,19 +97,19 @@ variable "api_min_replicas" {
 variable "api_max_replicas" {
   description = "Máximo de réplicas del Container App API."
   type        = number
-  default     = 2
+  default     = 1
 }
 
 variable "web_cpu" {
   description = "CPU asignada al contenedor Web."
   type        = number
-  default     = 0.25
+  default     = 0.5
 }
 
 variable "web_memory" {
   description = "Memoria asignada al contenedor Web."
   type        = string
-  default     = "0.5Gi"
+  default     = "1Gi"
 }
 
 variable "web_min_replicas" {
@@ -112,30 +122,6 @@ variable "web_max_replicas" {
   description = "Máximo de réplicas del Container App Web."
   type        = number
   default     = 2
-}
-
-variable "api_aspnetcore_environment" {
-  description = "Valor de ASPNETCORE_ENVIRONMENT para la API."
-  type        = string
-  default     = "Development"
-}
-
-variable "database_auto_initialize" {
-  description = "Habilita Database__AutoInitialize al iniciar MM.Api."
-  type        = bool
-  default     = true
-}
-
-variable "jwt_issuer" {
-  description = "Emisor JWT (JwtSettings__Issuer)."
-  type        = string
-  default     = "BackendMonolito"
-}
-
-variable "jwt_audience" {
-  description = "Audiencia JWT (JwtSettings__Audience)."
-  type        = string
-  default     = "BackendMonolitoClient"
 }
 
 variable "vnet_address_space" {

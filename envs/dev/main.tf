@@ -43,8 +43,8 @@ locals {
   web_app_name = "ca-${var.project_name}-web-${var.environment}"
   api_app_name = "ca-${var.project_name}-api-${var.environment}"
 
-  web_app_url = "https://${local.web_app_name}.${azurerm_container_app_environment.aca_01.default_domain}"
-  api_app_url = "https://${local.api_app_name}.${azurerm_container_app_environment.aca_01.default_domain}"
+  web_app_url      = "https://${local.web_app_name}.${azurerm_container_app_environment.cae_01.default_domain}"
+  api_internal_url = "http://${local.api_app_name}"
 }
 
 resource "azurerm_user_assigned_identity" "uai_01" {

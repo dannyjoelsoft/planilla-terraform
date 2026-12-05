@@ -4,14 +4,24 @@ resource "random_string" "kv_suffix" {
   upper   = false
 }
 
-resource "random_password" "jwt_secret_key" {
-  length           = 64
+resource "random_password" "jwt_access_secret" {
+  length  = 64
+  special = false
+}
+
+resource "random_password" "jwt_refresh_secret" {
+  length  = 64
+  special = false
+}
+
+resource "random_password" "admin_password" {
+  length           = 24
   special          = true
-  override_special = "!#$%&*-_=+?"
-  min_upper        = 4
-  min_lower        = 4
-  min_numeric      = 4
-  min_special      = 4
+  override_special = "-_.!"
+  min_upper        = 2
+  min_lower        = 2
+  min_numeric      = 2
+  min_special      = 2
 }
 
 resource "azurerm_key_vault" "kv_01" {
@@ -47,17 +57,33 @@ resource "azurerm_key_vault_secret" "sql_admin_password" {
   depends_on = [azurerm_role_assignment.kv_deployer_officer]
 }
 
-resource "azurerm_key_vault_secret" "sql_connection_string" {
-  name         = "sql-connection-string"
-  value        = "Server=tcp:${azurerm_mssql_server.sql_01.fully_qualified_domain_name},1433;Initial Catalog=${azurerm_mssql_database.sqldb_01.name};Persist Security Info=False;User ID=${azurerm_mssql_server.sql_01.administrator_login};Password=${random_password.sql_admin_password.result};MultipleActiveResultSets=False;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;"
+resource "azurerm_key_vault_secret" "database_url" {
+  name         = "database-url"
+  value        = "sqlserver://${azurerm_mssql_server.sql_01.fully_qualified_domain_name}:1433;database=${azurerm_mssql_database.sqldb_01.name};user=${azurerm_mssql_server.sql_01.administrator_login};password={${random_password.sql_admin_password.result}};encrypt=true;trustServerCertificate=false"
   key_vault_id = azurerm_key_vault.kv_01.id
 
   depends_on = [azurerm_role_assignment.kv_deployer_officer]
 }
 
-resource "azurerm_key_vault_secret" "jwt_secret_key" {
-  name         = "jwt-secret-key"
-  value        = random_password.jwt_secret_key.result
+resource "azurerm_key_vault_secret" "jwt_access_secret" {
+  name         = "jwt-access-secret"
+  value        = random_password.jwt_access_secret.result
+  key_vault_id = azurerm_key_vault.kv_01.id
+
+  depends_on = [azurerm_role_assignment.kv_deployer_officer]
+}
+
+resource "azurerm_key_vault_secret" "jwt_refresh_secret" {
+  name         = "jwt-refresh-secret"
+  value        = random_password.jwt_refresh_secret.result
+  key_vault_id = azurerm_key_vault.kv_01.id
+
+  depends_on = [azurerm_role_assignment.kv_deployer_officer]
+}
+
+resource "azurerm_key_vault_secret" "admin_password" {
+  name         = "admin-password"
+  value        = random_password.admin_password.result
   key_vault_id = azurerm_key_vault.kv_01.id
 
   depends_on = [azurerm_role_assignment.kv_deployer_officer]

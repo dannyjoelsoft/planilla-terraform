@@ -56,29 +56,34 @@ flowchart TB
 ```text
 bootstrap/            Estado remoto (RG + Storage Account tfstate + ACR Basic). Se aplica una vez.
 envs/
-  dev/
+  dev/                Entorno dev (RG compartido, VNet 10.20.0.0/16, SQL Basic 2 GB)
+  qa/                 Entorno qa  (RG dedicado, VNet 10.30.0.0/16, SQL Basic 2 GB)
+  prd/                Entorno prd (RG dedicado, VNet 10.40.0.0/16, SQL S0 10 GB)
     backend.tf        Configuración de backend remoto azurerm (backend.hcl)
-    main.tf           Providers, data sources (RG, ACR), locals e identidad administrada (UAI)
+    main.tf           Providers, data sources (RG compartido, ACR), locals e identidad administrada (UAI)
     network.tf        VNet, subredes (snet-cae, snet-pe), Private DNS Zones y Private Endpoints
-    sql.tf            Azure SQL Server + Database "planilla-dev" (Basic) y firewall condicional
+    sql.tf            Azure SQL Server + Database y firewall condicional
     storage.tf        Storage Account + Azure File Share "storage" (5 GB) montado en ACA
     keyvault.tf       Key Vault (RBAC) + secretos: database-url, jwt-*, admin-password, sql-admin-password
-    container_apps.tf Log Analytics, CAE (Consumption), ca-planilla-web-dev y ca-planilla-api-dev
-    variables.tf      Variables del entorno dev
+    container_apps.tf Log Analytics, CAE (Consumption), ca-planilla-web-<env> y ca-planilla-api-<env>
+    variables.tf      Variables del entorno
     outputs.tf        URLs, IPs privadas, nombre de storage y admin_password (sensitive)
-    terraform.tfvars  Parámetros del entorno dev (ignorado si contiene valores locales)
+    terraform.tfvars  Parámetros del entorno (ignorado si contiene valores locales)
 docker-compose.yml    Orquestación local del stack completo (SQL Server 2022, API y Frontend)
 .dockerignore         Exclusión de archivos de Terraform, estados y secretos para Docker
 ```
 
-| Parámetro (`envs/dev`) | Valor por defecto |
-|---|---|
-| VNet / Subredes | `10.20.0.0/16` (`snet-cae` `/23`, `snet-pe` `/24`) |
-| Azure SQL Database | `Basic`, `2 GB` (`sql_public_network_access_enabled = false`) |
-| Storage (Azure Files) | `LRS`, cuota `5 GB`, share `storage` montado en `/data/storage` |
-| Réplicas `ca-planilla-api-dev` | `1–1` (puerto `3001`, probe `/api/health`) |
-| Réplicas `ca-planilla-web-dev` | `1–2` (puerto `3000`, probe `/login`) |
-| Key Vault | RBAC habilitado, `kv_public_network_access_enabled = true` para Terraform local |
+| Parámetro | `dev` | `qa` | `prd` |
+|---|---|---|---|
+| Resource Group | `rg-planilla-westcentralus` | `rg-planilla-westcentralus-qa` | `rg-planilla-westcentralus-prd` |
+| State (`tfstate` key) | `dev.tfstate` | `qa.tfstate` | `prd.tfstate` |
+| VNet / Subredes | `10.20.0.0/16` (`snet-cae` `/23`, `snet-pe` `/24`) | `10.30.0.0/16` (`snet-cae` `/23`, `snet-pe` `/24`) | `10.40.0.0/16` (`snet-cae` `/23`, `snet-pe` `/24`) |
+| Azure SQL Database | `Basic`, `2 GB` (`public_network = false`) | `Basic`, `2 GB` (`public_network = false`) | `S0`, `10 GB` (`public_network = false`) |
+| Storage (Azure Files) | `LRS`, cuota `5 GB`, `/data/storage` | `LRS`, cuota `5 GB`, `/data/storage` | `LRS`, cuota `5 GB`, `/data/storage` |
+| Réplicas `ca-planilla-api-<env>` | `1–1` (`:3001`, `/api/health`) | `1–1` (`:3001`, `/api/health`) | `1–1` (`:3001`, `/api/health`) |
+| Réplicas `ca-planilla-web-<env>` | `1–2` (`:3000`, `/login`) | `1–2` (`:3000`, `/login`) | `1–3` (`:3000`, `/login`) |
+| Imagen Web | `planilla-web:v1` (`API_URL=http://ca-planilla-api-dev`) | `planilla-web:qa-v1` (`API_URL=http://ca-planilla-api-qa`) | `planilla-web:prd-v1` (`API_URL=http://ca-planilla-api-prd`) |
+| Key Vault | RBAC (`kv_public_network = true` para TF local) | RBAC (`kv_public_network = true` para TF local) | RBAC (`kv_public_network = true` para TF local) |
 
 ## Almacenamiento Persistente (Azure Files)
 
@@ -150,25 +155,31 @@ Copia el bloque `backend_hcl` resultante en `envs/dev/backend.hcl`.
 
 ### 2. Construir y subir imágenes al ACR
 
-> **Importante:** `planilla-frontend/Dockerfile` resuelve `API_URL` en **tiempo de build** para los rewrites de Next.js (`/api/*`). Usa el nombre interno del Container App de la API (`http://ca-planilla-api-dev`).
+> **Importante:** `planilla-frontend/Dockerfile` resuelve `API_URL` en **tiempo de build** para los rewrites de Next.js (`/api/*`). Debes construir una imagen por entorno apuntando al nombre interno de su API (`http://ca-planilla-api-<env>`).
 
 ```bash
 ACR=$(cd bootstrap && terraform output -raw container_registry_name)
 az acr login --name $ACR
 
-# Backend (NestJS + Prisma + SQL Server)
+# Backend (compartido entre dev, qa y prd)
 docker build -t $ACR.azurecr.io/planilla-api:v1 ../planilla-backend
 docker push $ACR.azurecr.io/planilla-api:v1
 
-# Frontend (Next.js 15)
+# Frontend por entorno (Next.js 15 resuelve API_URL en build time)
 docker build --build-arg API_URL=http://ca-planilla-api-dev -t $ACR.azurecr.io/planilla-web:v1 ../planilla-frontend
 docker push $ACR.azurecr.io/planilla-web:v1
+
+docker build --build-arg API_URL=http://ca-planilla-api-qa -t $ACR.azurecr.io/planilla-web:qa-v1 ../planilla-frontend
+docker push $ACR.azurecr.io/planilla-web:qa-v1
+
+docker build --build-arg API_URL=http://ca-planilla-api-prd -t $ACR.azurecr.io/planilla-web:prd-v1 ../planilla-frontend
+docker push $ACR.azurecr.io/planilla-web:prd-v1
 ```
 
-### 3. Desplegar el entorno `dev`
+### 3. Desplegar el entorno (`dev`, `qa` o `prd`)
 
 ```bash
-cd envs/dev
+cd envs/qa   # o envs/dev / envs/prd
 terraform init -backend-config=backend.hcl
 terraform plan
 terraform apply

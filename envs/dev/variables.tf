@@ -1,7 +1,7 @@
 variable "environment" {
   description = "Nombre del entorno de despliegue."
   type        = string
-  default     = "dev"
+  #default     = "dev"
 }
 
 variable "subscription_id" {

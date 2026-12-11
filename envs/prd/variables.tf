@@ -7,6 +7,7 @@ variable "environment" {
 variable "subscription_id" {
   description = "ID de la suscripción de Azure."
   type        = string
+  default     = "fb43b264-0668-4249-8590-cfc8cfd5dd2e"
 }
 
 variable "location" {

@@ -10,8 +10,8 @@ resource "random_password" "sql_admin_password" {
 
 resource "azurerm_mssql_server" "sql_01" {
   name                          = "sql-${var.project_name}-${var.location}-${var.environment}"
-  resource_group_name           = azurerm_resource_group.main.name
-  location                      = azurerm_resource_group.main.location
+  resource_group_name           = data.azurerm_resource_group.main.name
+  location                      = data.azurerm_resource_group.main.location
   version                       = "12.0"
   administrator_login           = "${var.admin_login}-${var.environment}"
   administrator_login_password  = random_password.sql_admin_password.result

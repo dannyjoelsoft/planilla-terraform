@@ -1,7 +1,7 @@
 resource "azurerm_log_analytics_workspace" "law_01" {
   name                = "law-${var.project_name}-${var.location}-${var.environment}"
-  location            = azurerm_resource_group.main.location
-  resource_group_name = azurerm_resource_group.main.name
+  location            = data.azurerm_resource_group.main.location
+  resource_group_name = data.azurerm_resource_group.main.name
   sku                 = "PerGB2018"
   retention_in_days   = 30
   tags                = local.tags
@@ -9,8 +9,8 @@ resource "azurerm_log_analytics_workspace" "law_01" {
 
 resource "azurerm_container_app_environment" "cae_01" {
   name                       = "cae-${var.project_name}-${var.location}-${var.environment}"
-  location                   = azurerm_resource_group.main.location
-  resource_group_name        = azurerm_resource_group.main.name
+  location                   = data.azurerm_resource_group.main.location
+  resource_group_name        = data.azurerm_resource_group.main.name
   logs_destination           = "log-analytics"
   log_analytics_workspace_id = azurerm_log_analytics_workspace.law_01.id
   infrastructure_subnet_id   = azurerm_subnet.snet_cae.id
@@ -29,7 +29,7 @@ resource "azurerm_container_app_environment" "cae_01" {
 resource "azurerm_container_app" "ca_api" {
   name                         = local.api_app_name
   container_app_environment_id = azurerm_container_app_environment.cae_01.id
-  resource_group_name          = azurerm_resource_group.main.name
+  resource_group_name          = data.azurerm_resource_group.main.name
   revision_mode                = "Single"
   workload_profile_name        = "Consumption"
   tags                         = local.tags
@@ -191,7 +191,7 @@ resource "azurerm_container_app" "ca_api" {
 resource "azurerm_container_app" "ca_web" {
   name                         = local.web_app_name
   container_app_environment_id = azurerm_container_app_environment.cae_01.id
-  resource_group_name          = azurerm_resource_group.main.name
+  resource_group_name          = data.azurerm_resource_group.main.name
   revision_mode                = "Single"
   workload_profile_name        = "Consumption"
   tags                         = local.tags

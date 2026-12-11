@@ -6,8 +6,8 @@ resource "random_string" "st_suffix" {
 
 resource "azurerm_storage_account" "sa_storage" {
   name                            = "st${replace(var.project_name, "-", "")}${var.environment}${random_string.st_suffix.result}"
-  resource_group_name             = azurerm_resource_group.main.name
-  location                        = azurerm_resource_group.main.location
+  resource_group_name             = data.azurerm_resource_group.main.name
+  location                        = data.azurerm_resource_group.main.location
   account_tier                    = "Standard"
   account_replication_type        = var.storage_replication_type
   min_tls_version                 = "TLS1_2"

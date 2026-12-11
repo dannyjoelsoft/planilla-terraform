@@ -1,7 +1,7 @@
 resource "azurerm_virtual_network" "vnet_01" {
   name                = "vnet-${var.project_name}-${var.location}-${var.environment}"
-  location            = azurerm_resource_group.main.location
-  resource_group_name = azurerm_resource_group.main.name
+  location            = data.azurerm_resource_group.main.location
+  resource_group_name = data.azurerm_resource_group.main.name
   address_space       = [var.vnet_address_space]
   tags                = local.tags
 }
@@ -9,7 +9,7 @@ resource "azurerm_virtual_network" "vnet_01" {
 # Subred /23 delegada al Container Apps Environment (Workload Profiles - Consumption).
 resource "azurerm_subnet" "snet_cae" {
   name                 = "snet-cae-${var.project_name}-${var.environment}"
-  resource_group_name  = azurerm_resource_group.main.name
+  resource_group_name  = data.azurerm_resource_group.main.name
   virtual_network_name = azurerm_virtual_network.vnet_01.name
   address_prefixes     = [cidrsubnet(var.vnet_address_space, 7, 0)]
 
@@ -26,7 +26,7 @@ resource "azurerm_subnet" "snet_cae" {
 # Subred /24 dedicada a Private Endpoints (SQL Server y Key Vault).
 resource "azurerm_subnet" "snet_pe" {
   name                              = "snet-pe-${var.project_name}-${var.environment}"
-  resource_group_name               = azurerm_resource_group.main.name
+  resource_group_name               = data.azurerm_resource_group.main.name
   virtual_network_name              = azurerm_virtual_network.vnet_01.name
   address_prefixes                  = [cidrsubnet(var.vnet_address_space, 8, 2)]
   private_endpoint_network_policies = "Disabled"
@@ -35,7 +35,7 @@ resource "azurerm_subnet" "snet_pe" {
 # ----------------------------------------------------------------- Private DNS & Endpoint: SQL
 resource "azurerm_private_dns_zone" "dns_sql" {
   name                = "privatelink.database.windows.net"
-  resource_group_name = azurerm_resource_group.main.name
+  resource_group_name = data.azurerm_resource_group.main.name
   tags                = local.tags
 }
 
@@ -49,8 +49,8 @@ resource "azurerm_private_dns_zone_virtual_network_link" "dns_sql_link" {
 
 resource "azurerm_private_endpoint" "pe_sql" {
   name                = "pe-sql-${var.project_name}-${var.environment}"
-  location            = azurerm_resource_group.main.location
-  resource_group_name = azurerm_resource_group.main.name
+  location            = data.azurerm_resource_group.main.location
+  resource_group_name = data.azurerm_resource_group.main.name
   subnet_id           = azurerm_subnet.snet_pe.id
   tags                = local.tags
 
@@ -70,7 +70,7 @@ resource "azurerm_private_endpoint" "pe_sql" {
 # ----------------------------------------------------------------- Private DNS & Endpoint: Key Vault
 resource "azurerm_private_dns_zone" "dns_kv" {
   name                = "privatelink.vaultcore.azure.net"
-  resource_group_name = azurerm_resource_group.main.name
+  resource_group_name = data.azurerm_resource_group.main.name
   tags                = local.tags
 }
 
@@ -84,8 +84,8 @@ resource "azurerm_private_dns_zone_virtual_network_link" "dns_kv_link" {
 
 resource "azurerm_private_endpoint" "pe_kv" {
   name                = "pe-kv-${var.project_name}-${var.environment}"
-  location            = azurerm_resource_group.main.location
-  resource_group_name = azurerm_resource_group.main.name
+  location            = data.azurerm_resource_group.main.location
+  resource_group_name = data.azurerm_resource_group.main.name
   subnet_id           = azurerm_subnet.snet_pe.id
   tags                = local.tags
 

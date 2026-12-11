@@ -49,8 +49,8 @@ locals {
 
 resource "azurerm_user_assigned_identity" "uai_01" {
   name                = "uai-${var.project_name}-${var.location}-${var.environment}"
-  resource_group_name = azurerm_resource_group.main.name
-  location            = azurerm_resource_group.main.location
+  resource_group_name = data.azurerm_resource_group.main.name
+  location            = data.azurerm_resource_group.main.location
   tags                = local.tags
 }
 

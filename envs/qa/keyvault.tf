@@ -26,8 +26,8 @@ resource "random_password" "admin_password" {
 
 resource "azurerm_key_vault" "kv_01" {
   name                          = "kv-${var.project_name}-${var.environment}-${random_string.kv_suffix.result}"
-  location                      = azurerm_resource_group.main.location
-  resource_group_name           = azurerm_resource_group.main.name
+  location                      = data.azurerm_resource_group.main.location
+  resource_group_name           = data.azurerm_resource_group.main.name
   tenant_id                     = data.azurerm_client_config.current.tenant_id
   sku_name                      = "standard"
   rbac_authorization_enabled    = true

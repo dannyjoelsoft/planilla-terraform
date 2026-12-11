@@ -33,14 +33,14 @@ resource "azurerm_subnet" "snet_pe" {
 }
 
 # ----------------------------------------------------------------- Private DNS & Endpoint: SQL
-resource "azurerm_private_dns_zone" "dns_sql" {
-  name                = "privatelink.database.windows.net"
+resource "azurerm_private_dns_zone" "dns_sql" {  
+  name                = "dns-sql-${var.project_name}-${var.environment}"
   resource_group_name = data.azurerm_resource_group.main.name
   tags                = local.tags
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "dns_sql_link" {
-  name                 = "dnslink-sql-${var.project_name}-${var.environment}"
+  name                 = "dns-sql-link-${var.project_name}-${var.environment}"
   private_dns_zone_id  = azurerm_private_dns_zone.dns_sql.id
   virtual_network_id   = azurerm_virtual_network.vnet_01.id
   registration_enabled = false
@@ -69,7 +69,7 @@ resource "azurerm_private_endpoint" "pe_sql" {
 
 # ----------------------------------------------------------------- Private DNS & Endpoint: Key Vault
 resource "azurerm_private_dns_zone" "dns_kv" {
-  name                = "privatelink.vaultcore.azure.net"
+  name                 = "dns-kv-${var.project_name}-${var.environment}"
   resource_group_name = data.azurerm_resource_group.main.name
   tags                = local.tags
 }

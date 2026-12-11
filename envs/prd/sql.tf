@@ -29,7 +29,7 @@ resource "azurerm_mssql_firewall_rule" "sqlfr_01" {
 }
 
 resource "azurerm_mssql_database" "sqldb_01" {
-  name        = "${var.database_name}-${var.environment}"
+  name        = "sqldb-${var.database_name}-${var.environment}"
   server_id   = azurerm_mssql_server.sql_01.id
   collation   = "SQL_Latin1_General_CP1_CI_AS"
   sku_name    = var.sku_name

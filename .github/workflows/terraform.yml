@@ -22,6 +22,10 @@ on:
           - plan+apply
           - destroy
 
+concurrency:
+  group: terraform-${{ github.repository }}-${{ github.event.inputs.ambiente }}
+  cancel-in-progress: false
+
 jobs:
   terraform:
     runs-on: ubuntu-latest

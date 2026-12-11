@@ -41,7 +41,7 @@ flowchart TB
     law["Log Analytics: law-planilla-westcentralus-dev"]
   end
 
-  ca_web -- "Next.js rewrite /api/* -> http://ca-planilla-api-dev" --> ca_api
+  ca_web -- "Next.js rewrite /api/v1/* -> http://ca-planilla-api-dev" --> ca_api
   ca_api -- "TCP 1433 (privado)" --> pe_sql --> sql_srv --> sqldb
   ca_api -. "Secretos (privado)" .-> pe_kv --> kv
   ca_api -- "/data/storage (ReadWrite)" --> sa
@@ -80,7 +80,7 @@ docker-compose.yml    Orquestación local del stack completo (SQL Server 2022, A
 | VNet / Subredes | `10.20.0.0/16` (`snet-cae` `/23`, `snet-pe` `/24`) | `10.30.0.0/16` (`snet-cae` `/23`, `snet-pe` `/24`) | `10.40.0.0/16` (`snet-cae` `/23`, `snet-pe` `/24`) |
 | Azure SQL Database | `Basic`, `2 GB` (`public_network = false`) | `Basic`, `2 GB` (`public_network = false`) | `S0`, `10 GB` (`public_network = false`) |
 | Storage (Azure Files) | `LRS`, cuota `5 GB`, `/data/storage` | `LRS`, cuota `5 GB`, `/data/storage` | `LRS`, cuota `5 GB`, `/data/storage` |
-| Réplicas `ca-planilla-api-<env>` | `1–1` (`:3001`, `/api/health`) | `1–1` (`:3001`, `/api/health`) | `1–1` (`:3001`, `/api/health`) |
+| Réplicas `ca-planilla-api-<env>` | `1–1` (`:3001`, `/api/v1/health`) | `1–1` (`:3001`, `/api/v1/health`) | `1–1` (`:3001`, `/api/v1/health`) |
 | Réplicas `ca-planilla-web-<env>` | `1–2` (`:3000`, `/login`) | `1–2` (`:3000`, `/login`) | `1–3` (`:3000`, `/login`) |
 | Imagen Web | `planilla-web:v1` (`API_URL=http://ca-planilla-api-dev`) | `planilla-web:qa-v1` (`API_URL=http://ca-planilla-api-qa`) | `planilla-web:prd-v1` (`API_URL=http://ca-planilla-api-prd`) |
 | Key Vault | RBAC (`kv_public_network = true` para TF local) | RBAC (`kv_public_network = true` para TF local) | RBAC (`kv_public_network = true` para TF local) |
@@ -129,7 +129,7 @@ docker-compose down
 ```
 
 - **Frontend**: `http://localhost:3000`
-- **API Backend**: `http://localhost:3001/api/health`
+- **API Backend**: `http://localhost:3001/api/v1/health`
 - **SQL Server 2022**: `localhost:1433`
 - **Archivos**: Montados en el volumen `storage_data` en `/data/storage`.
 
@@ -155,7 +155,7 @@ Copia el bloque `backend_hcl` resultante en `envs/dev/backend.hcl`.
 
 ### 2. Construir y subir imágenes al ACR
 
-> **Importante:** `planilla-frontend/Dockerfile` resuelve `API_URL` en **tiempo de build** para los rewrites de Next.js (`/api/*`). Debes construir una imagen por entorno apuntando al nombre interno de su API (`http://ca-planilla-api-<env>`).
+> **Importante:** `planilla-frontend/Dockerfile` resuelve `API_URL` en **tiempo de build** para los rewrites de Next.js (`/api/v1/*`). Debes construir una imagen por entorno apuntando al nombre interno de su API (`http://ca-planilla-api-<env>`).
 
 ```bash
 ACR=$(cd bootstrap && terraform output -raw container_registry_name)

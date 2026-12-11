@@ -131,7 +131,7 @@ resource "azurerm_container_app" "ca_api" {
       liveness_probe {
         transport               = "HTTP"
         port                    = 3001
-        path                    = "/api/health"
+        path                    = "/api/v1/health"
         initial_delay           = 30
         interval_seconds        = 30
         timeout                 = 5
@@ -141,7 +141,7 @@ resource "azurerm_container_app" "ca_api" {
       readiness_probe {
         transport               = "HTTP"
         port                    = 3001
-        path                    = "/api/health"
+        path                    = "/api/v1/health"
         interval_seconds        = 15
         timeout                 = 5
         failure_count_threshold = 5

@@ -1,7 +1,7 @@
 variable "environment" {
   description = "Nombre del entorno de despliegue."
   type        = string
-  #default     = "dev"
+  default     = "dev"
 }
 
 variable "subscription_id" {
@@ -12,11 +12,13 @@ variable "subscription_id" {
 variable "location" {
   description = "Región de Azure para los recursos del entorno."
   type        = string
+  default     = "westcentralus"
 }
 
 variable "project_name" {
   description = "Identificador corto del proyecto usado en los nombres de los recursos."
   type        = string
+  default     = "planilla"
 
   validation {
     condition     = can(regex("^[a-z0-9-]{3,12}$", var.project_name))
@@ -27,31 +29,37 @@ variable "project_name" {
 variable "departamento" {
   description = "Nombre del departamento que despliega."
   type        = string
+  default     = "TI"
 }
 
 variable "creadopor" {
   description = "Nombre del autor que despliega."
   type        = string
+  default     = "Danny Fernández, Wilfredo Leon, Jesús Abregu"
 }
 
 variable "admin_login" {
   description = "Prefijo del usuario administrador de Azure SQL Server."
   type        = string
+  default     = "admin"
 }
 
 variable "database_name" {
   description = "Prefijo del nombre de la base de datos en Azure SQL."
   type        = string
+  default     = "planilla"
 }
 
 variable "sku_name" {
   description = "SKU de Azure SQL Database (ej. Basic, S0)."
   type        = string
+  default     = "Basic"
 }
 
 variable "max_size_gb" {
   description = "Tamaño máximo en GB para la base de datos."
   type        = number
+  default = 2
 }
 
 variable "admin_email" {
@@ -69,11 +77,13 @@ variable "storage_replication_type" {
 variable "api_image_name" {
   description = "Nombre y tag de la imagen del backend en ACR (ej. planilla-api:v1)."
   type        = string
+  default     = "planilla-api-dev:v1"
 }
 
 variable "web_image_name" {
   description = "Nombre y tag de la imagen del frontend en ACR (ej. planilla-web:v1)."
   type        = string
+  default     = "planilla-web-dev:v1"
 }
 
 variable "api_cpu" {

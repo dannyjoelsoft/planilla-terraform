@@ -1,0 +1,71 @@
+name: Terraform Actions
+
+on:
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: "Selecciona el ambiente de despliegue"
+        required: true
+        default: "dev"
+        type: choice
+        options:
+          - dev
+          - qa
+          - prd
+      accion:
+        description: "Selecciona la acción de Terraform"
+        required: true
+        default: "plan"
+        type: choice
+        options:
+          - plan
+          - plan+apply
+          - destroy
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Login en Azure
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS_PLANILLA }}
+
+      - name: Configurar Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.5
+
+      - name: Terraform Init
+        run: terraform init
+        working-directory: ./envs/${{ github.event.inputs.ambiente }}
+        env:
+          ARM_CLIENT_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).clientId }}
+          ARM_CLIENT_SECRET: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).clientSecret }}
+          ARM_SUBSCRIPTION_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).subscriptionId }}
+          ARM_TENANT_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).tenantId }}
+
+      - name: Ejecutar Terraform (según acción seleccionada)
+        run: |
+          case "${{ github.event.inputs.accion }}" in
+            "plan")
+              terraform plan
+              ;;
+            "plan+apply")
+              terraform plan
+              terraform apply -auto-approve
+              ;;
+            "destroy")
+              terraform destroy -auto-approve
+              ;;
+          esac
+        working-directory: ./envs/${{ github.event.inputs.ambiente }}
+        env:
+          ARM_CLIENT_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).clientId }}
+          ARM_CLIENT_SECRET: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).clientSecret }}
+          ARM_SUBSCRIPTION_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).subscriptionId }}
+          ARM_TENANT_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).tenantId }}

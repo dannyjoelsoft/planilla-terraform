@@ -27,7 +27,7 @@ jobs:
           terraform_version: 1.9.5
 
       - name: Terraform Init
-        run: terraform init
+        run: terraform init -backend-config backend.hcl
         env:
           ARM_CLIENT_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).clientId }}
           ARM_CLIENT_SECRET: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).clientSecret }}

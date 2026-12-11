@@ -23,19 +23,13 @@ provider "azurerm" {
 
 data "azurerm_client_config" "current" {}
 
-data "azurerm_resource_group" "shared" {
+data "azurerm_resource_group" "main" {
   name = "rg-${var.project_name}-${var.location}"
 }
 
 data "azurerm_container_registry" "acr" {
   name                = "acr${var.project_name}${var.location}"
-  resource_group_name = data.azurerm_resource_group.shared.name
-}
-
-resource "azurerm_resource_group" "main" {
-  name     = "rg-${var.project_name}-${var.location}-${var.environment}"
-  location = var.location
-  tags     = local.tags
+  resource_group_name = data.azurerm_resource_group.main.name
 }
 
 locals {

@@ -45,9 +45,14 @@ jobs:
           terraform_version: 1.9.5
 
       - name: Terraform Init
-        run: terraform init
+        run: |
+          echo "Ambiente: $AMBIENTE"
+          echo "Accion: $ACCION"
+          terraform init
         working-directory: ./envs/${{ github.event.inputs.ambiente }}
         env:
+          AMBIENTE: ${{ github.event.inputs.ambiente }}
+          ACCION: ${{ github.event.inputs.accion }}
           ARM_CLIENT_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).clientId }}
           ARM_CLIENT_SECRET: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).clientSecret }}
           ARM_SUBSCRIPTION_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).subscriptionId }}

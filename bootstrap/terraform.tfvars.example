@@ -1,6 +1,11 @@
-# Copia a terraform.tfvars (ignorado por git) y completa tus valores.
 subscription_id = "00000000-0000-0000-0000-000000000000"
-location        = "westcentralus"
-project_name    = "planilla"
-departamento    = "TI"
-creadopor       = "Equipo Plataforma"
+
+location     = "westcentralus"
+project_name = "planilla"
+departamento = "TI"
+creadopor    = "Danny Fernández, Wilfredo Leon, Jesús Abregu"
+
+admin_login                       = "admin"
+vnet_address_space                = "10.20.0.0/16"
+sql_public_network_access_enabled = false
+kv_public_network_access_enabled  = true

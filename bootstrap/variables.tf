@@ -27,3 +27,32 @@ variable "creadopor" {
   description = "Nombre del autor que despliega."
   type        = string
 }
+
+variable "admin_login" {
+  description = "Prefijo del usuario administrador del servidor Azure SQL compartido."
+  type        = string
+  default     = "admin"
+}
+
+variable "vnet_address_space" {
+  description = "Bloque CIDR /16 para la Virtual Network compartida."
+  type        = string
+  default     = "10.20.0.0/16"
+
+  validation {
+    condition     = can(cidrhost(var.vnet_address_space, 0))
+    error_message = "vnet_address_space debe ser un bloque CIDR válido (ej. 10.20.0.0/16)."
+  }
+}
+
+variable "sql_public_network_access_enabled" {
+  description = "Habilita acceso público al Azure SQL Server compartido (false para usar solo el Private Endpoint)."
+  type        = bool
+  default     = false
+}
+
+variable "kv_public_network_access_enabled" {
+  description = "Habilita acceso público al Key Vault compartido (true permite que Terraform local/CI gestione y lea sql-admin-password)."
+  type        = bool
+  default     = true
+}

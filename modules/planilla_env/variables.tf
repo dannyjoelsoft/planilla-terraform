@@ -33,11 +33,6 @@ variable "creadopor" {
   type        = string
 }
 
-variable "admin_login" {
-  description = "Prefijo del usuario administrador de Azure SQL Server."
-  type        = string
-}
-
 variable "database_name" {
   description = "Prefijo del nombre de la base de datos en Azure SQL."
   type        = string
@@ -123,32 +118,30 @@ variable "web_max_replicas" {
   default     = 2
 }
 
-variable "vnet_address_space" {
-  description = "Bloque CIDR /16 para la Virtual Network del entorno (requerido si shared_environment_name es null)."
+variable "cae_subnet_address_prefix" {
+  description = "Prefijo CIDR /23 dentro de la VNet compartida para la subred delegada del Container Apps Environment."
   type        = string
-  default     = null
 
   validation {
-    condition     = var.vnet_address_space == null ? true : can(cidrhost(var.vnet_address_space, 0))
-    error_message = "vnet_address_space debe ser un bloque CIDR válido (ej. 10.20.0.0/16)."
+    condition     = can(cidrhost(var.cae_subnet_address_prefix, 0))
+    error_message = "cae_subnet_address_prefix debe ser un bloque CIDR válido (ej. 10.20.0.0/23)."
   }
 }
 
-variable "shared_environment_name" {
-  description = "Nombre del entorno dueño del Container Apps Environment, VNet y Log Analytics compartidos (ej. \"dev\"). Si es null, el entorno crea los suyos."
+variable "shared_key_vault_name" {
+  description = "Nombre del Key Vault compartido creado por el stack bootstrap/ (almacena sql-admin-password)."
   type        = string
-  default     = null
 
   validation {
-    condition     = var.shared_environment_name == null ? true : contains(["dev", "qa", "prd"], var.shared_environment_name)
-    error_message = "shared_environment_name debe ser dev, qa, prd o null."
+    condition     = can(regex("^[A-Za-z0-9-]{3,24}$", var.shared_key_vault_name))
+    error_message = "shared_key_vault_name debe tener entre 3 y 24 caracteres alfanumericos o guiones."
   }
 }
 
-variable "sql_public_network_access_enabled" {
-  description = "Habilita acceso público a Azure SQL Server (false para usar solo el Private Endpoint)."
-  type        = bool
-  default     = false
+variable "shared_sql_server_name" {
+  description = "Nombre opcional del servidor Azure SQL compartido (por defecto sql-<project_name>-<location>)."
+  type        = string
+  default     = null
 }
 
 variable "kv_public_network_access_enabled" {

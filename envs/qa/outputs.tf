@@ -96,10 +96,6 @@ output "private_endpoints_subnet_id" {
   value = module.env.private_endpoints_subnet_id
 }
 
-output "sql_private_endpoint_ip" {
-  value = module.env.sql_private_endpoint_ip
-}
-
 output "kv_private_endpoint_ip" {
   value = module.env.kv_private_endpoint_ip
 }

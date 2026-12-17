@@ -12,7 +12,7 @@ variable "environment" {
 variable "location" {
   description = "Región de Azure para los recursos del entorno."
   type        = string
-  default     = "westcentralus"
+  default     = "centralus" #eus2
 }
 
 variable "project_name" {
@@ -31,12 +31,6 @@ variable "creadopor" {
   description = "Nombre del autor que despliega."
   type        = string
   default     = "Danny Fernández, Wilfredo Leon, Jesús Abregu"
-}
-
-variable "admin_login" {
-  description = "Prefijo del usuario administrador de Azure SQL Server."
-  type        = string
-  default     = "admin"
 }
 
 variable "database_name" {
@@ -129,22 +123,26 @@ variable "web_max_replicas" {
   default     = 2
 }
 
-variable "vnet_address_space" {
-  description = "Bloque CIDR /16 para la Virtual Network del entorno."
+variable "cae_subnet_address_prefix" {
+  description = "Prefijo CIDR /23 dentro de la VNet compartida para la subred delegada del Container Apps Environment."
   type        = string
-  default     = "10.20.0.0/16"
+  default     = "10.20.0.0/23"
 }
 
-variable "shared_environment_name" {
-  description = "Nombre del entorno compartido (null para que dev cree CAE, VNet y Log Analytics propios)."
+variable "shared_key_vault_name" {
+  description = "Nombre del Key Vault compartido creado por el stack bootstrap/ (almacena sql-admin-password)."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9-]{3,24}$", var.shared_key_vault_name))
+    error_message = "shared_key_vault_name debe tener entre 3 y 24 caracteres alfanumericos o guiones."
+  }
+}
+
+variable "shared_sql_server_name" {
+  description = "Nombre opcional del servidor Azure SQL compartido (por defecto sql-<project_name>-<location>)."
   type        = string
   default     = null
-}
-
-variable "sql_public_network_access_enabled" {
-  description = "Habilita acceso público a Azure SQL Server (false para usar solo el Private Endpoint)."
-  type        = bool
-  default     = false
 }
 
 variable "kv_public_network_access_enabled" {

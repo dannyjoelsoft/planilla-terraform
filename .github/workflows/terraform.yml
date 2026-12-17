@@ -46,6 +46,7 @@ jobs:
       ARM_SUBSCRIPTION_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).subscriptionId }}
       ARM_TENANT_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).tenantId }}
       TF_VAR_subscription_id: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).subscriptionId }}
+      TF_VAR_shared_key_vault_name: ${{ vars.SHARED_KEY_VAULT_NAME }}
 
     steps:
       - name: Checkout del código

@@ -24,6 +24,42 @@ data "azurerm_container_registry" "acr" {
   resource_group_name = data.azurerm_resource_group.main.name
 }
 
+data "azurerm_virtual_network" "vnet_shared" {
+  name                = "vnet-${var.project_name}-${var.location}"
+  resource_group_name = data.azurerm_resource_group.main.name
+}
+
+data "azurerm_subnet" "snet_pe_shared" {
+  name                 = "snet-pe-${var.project_name}"
+  resource_group_name  = data.azurerm_resource_group.main.name
+  virtual_network_name = data.azurerm_virtual_network.vnet_shared.name
+}
+
+data "azurerm_private_dns_zone" "dns_sql_shared" {
+  name                = "privatelink.database.windows.net"
+  resource_group_name = data.azurerm_resource_group.main.name
+}
+
+data "azurerm_private_dns_zone" "dns_kv_shared" {
+  name                = "privatelink.vaultcore.azure.net"
+  resource_group_name = data.azurerm_resource_group.main.name
+}
+
+data "azurerm_mssql_server" "sql_shared" {
+  name                = coalesce(var.shared_sql_server_name, "sql-${var.project_name}-${var.location}")
+  resource_group_name = data.azurerm_resource_group.main.name
+}
+
+data "azurerm_key_vault" "kv_shared" {
+  name                = var.shared_key_vault_name
+  resource_group_name = data.azurerm_resource_group.main.name
+}
+
+data "azurerm_key_vault_secret" "sql_admin_password" {
+  name         = "sql-admin-password"
+  key_vault_id = data.azurerm_key_vault.kv_shared.id
+}
+
 locals {
   tags = {
     project      = var.project_name
@@ -32,25 +68,10 @@ locals {
     departamento = var.departamento
   }
 
-  create_shared_infra = var.shared_environment_name == null
-
-  vnet_id       = local.create_shared_infra ? azurerm_virtual_network.vnet_01[0].id : data.azurerm_virtual_network.vnet_shared[0].id
-  vnet_name     = local.create_shared_infra ? azurerm_virtual_network.vnet_01[0].name : data.azurerm_virtual_network.vnet_shared[0].name
-  aca_subnet_id = local.create_shared_infra ? azurerm_subnet.snet_cae[0].id : data.azurerm_subnet.snet_cae_shared[0].id
-  pe_subnet_id  = local.create_shared_infra ? azurerm_subnet.snet_pe[0].id : data.azurerm_subnet.snet_pe_shared[0].id
-  dns_sql_id    = local.create_shared_infra ? azurerm_private_dns_zone.dns_sql[0].id : data.azurerm_private_dns_zone.dns_sql_shared[0].id
-  dns_kv_id     = local.create_shared_infra ? azurerm_private_dns_zone.dns_kv[0].id : data.azurerm_private_dns_zone.dns_kv_shared[0].id
-
-  law_name           = local.create_shared_infra ? azurerm_log_analytics_workspace.law_01[0].name : data.azurerm_log_analytics_workspace.law_shared[0].name
-  cae_id             = local.create_shared_infra ? azurerm_container_app_environment.cae_01[0].id : data.azurerm_container_app_environment.cae_shared[0].id
-  cae_name           = local.create_shared_infra ? azurerm_container_app_environment.cae_01[0].name : data.azurerm_container_app_environment.cae_shared[0].name
-  cae_default_domain = local.create_shared_infra ? azurerm_container_app_environment.cae_01[0].default_domain : data.azurerm_container_app_environment.cae_shared[0].default_domain
-  cae_storage_name   = local.create_shared_infra ? "storage" : "storage-${var.environment}"
-
   web_app_name = "ca-${var.project_name}-web-${var.environment}"
   api_app_name = "ca-${var.project_name}-api-${var.environment}"
 
-  web_app_url      = "https://${local.web_app_name}.${local.cae_default_domain}"
+  web_app_url      = "https://${local.web_app_name}.${azurerm_container_app_environment.cae_01.default_domain}"
   api_internal_url = "http://${local.api_app_name}"
 }
 

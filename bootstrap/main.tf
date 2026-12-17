@@ -14,9 +14,16 @@ terraform {
 }
 
 provider "azurerm" {
-  features {}
+  features {
+    key_vault {
+      purge_soft_delete_on_destroy    = true
+      recover_soft_deleted_key_vaults = true
+    }
+  }
   subscription_id = var.subscription_id
 }
+
+data "azurerm_client_config" "current" {}
 
 resource "random_string" "rs_suffix" {
   length  = 6

@@ -22,8 +22,8 @@ resource "azurerm_storage_share" "storage" {
 }
 
 resource "azurerm_container_app_environment_storage" "files" {
-  name                         = local.cae_storage_name
-  container_app_environment_id = local.cae_id
+  name                         = "storage"
+  container_app_environment_id = azurerm_container_app_environment.cae_01.id
   account_name                 = azurerm_storage_account.sa_storage.name
   share_name                   = azurerm_storage_share.storage.name
   access_key                   = azurerm_storage_account.sa_storage.primary_access_key

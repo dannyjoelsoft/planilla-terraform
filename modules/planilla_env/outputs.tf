@@ -23,11 +23,11 @@ output "storage_share_name" {
 }
 
 output "log_analytics_workspace_name" {
-  value = local.law_name
+  value = azurerm_log_analytics_workspace.law_01.name
 }
 
 output "container_app_environment_name" {
-  value = local.cae_name
+  value = azurerm_container_app_environment.cae_01.name
 }
 
 output "web_container_app_name" {
@@ -47,11 +47,11 @@ output "api_internal_url" {
 }
 
 output "mssql_server_name" {
-  value = azurerm_mssql_server.sql_01.name
+  value = data.azurerm_mssql_server.sql_shared.name
 }
 
 output "mssql_server_fqdn" {
-  value = azurerm_mssql_server.sql_01.fully_qualified_domain_name
+  value = data.azurerm_mssql_server.sql_shared.fully_qualified_domain_name
 }
 
 output "mssql_database_name" {
@@ -59,7 +59,7 @@ output "mssql_database_name" {
 }
 
 output "administrator_login_name" {
-  value = azurerm_mssql_server.sql_01.administrator_login
+  value = data.azurerm_mssql_server.sql_shared.administrator_login
 }
 
 output "admin_email" {
@@ -81,23 +81,19 @@ output "managed_identity_principal_id" {
 }
 
 output "vnet_name" {
-  value = local.vnet_name
+  value = data.azurerm_virtual_network.vnet_shared.name
 }
 
 output "vnet_id" {
-  value = local.vnet_id
+  value = data.azurerm_virtual_network.vnet_shared.id
 }
 
 output "aca_subnet_id" {
-  value = local.aca_subnet_id
+  value = azurerm_subnet.snet_cae.id
 }
 
 output "private_endpoints_subnet_id" {
-  value = local.pe_subnet_id
-}
-
-output "sql_private_endpoint_ip" {
-  value = azurerm_private_endpoint.pe_sql.private_service_connection[0].private_ip_address
+  value = data.azurerm_subnet.snet_pe_shared.id
 }
 
 output "kv_private_endpoint_ip" {

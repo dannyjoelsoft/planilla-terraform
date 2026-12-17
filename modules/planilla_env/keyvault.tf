@@ -49,17 +49,9 @@ resource "azurerm_role_assignment" "kv_uai_secrets_user" {
   principal_id         = azurerm_user_assigned_identity.uai_01.principal_id
 }
 
-resource "azurerm_key_vault_secret" "sql_admin_password" {
-  name         = "sql-admin-password"
-  value        = random_password.sql_admin_password.result
-  key_vault_id = azurerm_key_vault.kv_01.id
-
-  depends_on = [azurerm_role_assignment.kv_deployer_officer]
-}
-
 resource "azurerm_key_vault_secret" "database_url" {
   name         = "database-url"
-  value        = "sqlserver://${azurerm_mssql_server.sql_01.fully_qualified_domain_name}:1433;database=${azurerm_mssql_database.sqldb_01.name};user=${azurerm_mssql_server.sql_01.administrator_login};password={${random_password.sql_admin_password.result}};encrypt=true;trustServerCertificate=false"
+  value        = "sqlserver://${data.azurerm_mssql_server.sql_shared.fully_qualified_domain_name}:1433;database=${azurerm_mssql_database.sqldb_01.name};user=${data.azurerm_mssql_server.sql_shared.administrator_login};password={${data.azurerm_key_vault_secret.sql_admin_password.value}};encrypt=true;trustServerCertificate=false"
   key_vault_id = azurerm_key_vault.kv_01.id
 
   depends_on = [azurerm_role_assignment.kv_deployer_officer]

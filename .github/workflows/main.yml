@@ -4,17 +4,55 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
 
 concurrency:
   group: terraform-${{ github.repository }}-dev
   cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive bootstrap modules envs
+
+      - name: Terraform Validate
+        run: |
+          for dir in bootstrap envs/dev envs/qa envs/prd; do
+            echo "=== Validando $dir ==="
+            (cd "$dir" && terraform init -backend=false -input=false && terraform validate)
+          done
+
+  plan-dev:
+    needs: validate
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: ./envs/dev
+
+    env:
+      TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
+      ARM_CLIENT_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).clientId }}
+      ARM_CLIENT_SECRET: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).clientSecret }}
+      ARM_SUBSCRIPTION_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).subscriptionId }}
+      ARM_TENANT_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).tenantId }}
+      TF_VAR_subscription_id: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).subscriptionId }}
 
     steps:
       - name: Checkout code
@@ -28,20 +66,15 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: 1.9.5
+          terraform_version: 1.9.8
 
       - name: Terraform Init
-        run: terraform init -reconfigure
-        env:
-          ARM_CLIENT_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).clientId }}
-          ARM_CLIENT_SECRET: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).clientSecret }}
-          ARM_SUBSCRIPTION_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).subscriptionId }}
-          ARM_TENANT_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).tenantId }}
+        run: |
+          if [ -n "$TF_STATE_STORAGE_ACCOUNT" ]; then
+            terraform init -reconfigure -input=false -backend-config="storage_account_name=$TF_STATE_STORAGE_ACCOUNT"
+          else
+            terraform init -reconfigure -input=false
+          fi
 
       - name: Terraform Plan
-        run: terraform plan
-        env:
-          ARM_CLIENT_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).clientId }}
-          ARM_CLIENT_SECRET: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).clientSecret }}
-          ARM_SUBSCRIPTION_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).subscriptionId }}
-          ARM_TENANT_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).tenantId }}
+        run: terraform plan -input=false

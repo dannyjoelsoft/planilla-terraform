@@ -1,0 +1,6 @@
+# Copia a terraform.tfvars (ignorado por git) y completa tus valores.
+subscription_id = "00000000-0000-0000-0000-000000000000"
+location        = "westcentralus"
+project_name    = "planilla"
+departamento    = "TI"
+creadopor       = "Equipo Plataforma"

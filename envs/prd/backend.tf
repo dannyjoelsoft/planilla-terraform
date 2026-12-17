@@ -5,6 +5,6 @@ terraform {
     resource_group_name  = "rg-planilla-westcentralus"
     storage_account_name = "saplanillavk4unk"
     container_name       = "sc-planilla-westcentralus"
-    key                  = "prd/terraform.tfstate"    
+    key                  = "prd/terraform.tfstate"
   }
 }

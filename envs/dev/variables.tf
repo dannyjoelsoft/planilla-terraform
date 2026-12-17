@@ -1,13 +1,12 @@
+variable "subscription_id" {
+  description = "ID de la suscripción de Azure (definido en terraform.tfvars o TF_VAR_subscription_id)."
+  type        = string
+}
+
 variable "environment" {
   description = "Nombre del entorno de despliegue."
   type        = string
   default     = "dev"
-}
-
-variable "subscription_id" {
-  description = "ID de la suscripción de Azure."
-  type        = string
-  default     = "fb43b264-0668-4249-8590-cfc8cfd5dd2e"
 }
 
 variable "location" {
@@ -20,11 +19,6 @@ variable "project_name" {
   description = "Identificador corto del proyecto usado en los nombres de los recursos."
   type        = string
   default     = "planilla"
-
-  validation {
-    condition     = can(regex("^[a-z0-9-]{3,12}$", var.project_name))
-    error_message = "project_name debe contener de 3 a 12 letras minúsculas, números o guiones."
-  }
 }
 
 variable "departamento" {
@@ -60,7 +54,7 @@ variable "sku_name" {
 variable "max_size_gb" {
   description = "Tamaño máximo en GB para la base de datos."
   type        = number
-  default = 2
+  default     = 2
 }
 
 variable "admin_email" {
@@ -70,19 +64,19 @@ variable "admin_email" {
 }
 
 variable "storage_replication_type" {
-  description = "Tipo de replicación de la Storage Account para archivos (LRS, ZRS, etc.)."
+  description = "Tipo de replicación de la Storage Account para archivos (LRS, GRS, etc.)."
   type        = string
   default     = "LRS"
 }
 
 variable "api_image_name" {
-  description = "Nombre y tag de la imagen del backend en ACR (ej. planilla-api:v1)."
+  description = "Nombre y tag de la imagen del backend en ACR (ej. planilla-api-dev:v1)."
   type        = string
   default     = "planilla-api-dev:v1"
 }
 
 variable "web_image_name" {
-  description = "Nombre y tag de la imagen del frontend en ACR (ej. planilla-web:v1)."
+  description = "Nombre y tag de la imagen del frontend en ACR (ej. planilla-web-dev:v1)."
   type        = string
   default     = "planilla-web-dev:v1"
 }
@@ -139,11 +133,12 @@ variable "vnet_address_space" {
   description = "Bloque CIDR /16 para la Virtual Network del entorno."
   type        = string
   default     = "10.20.0.0/16"
+}
 
-  validation {
-    condition     = can(cidrhost(var.vnet_address_space, 0))
-    error_message = "vnet_address_space debe ser un bloque CIDR válido (ej. 10.20.0.0/16)."
-  }
+variable "shared_environment_name" {
+  description = "Nombre del entorno compartido (null para que dev cree CAE, VNet y Log Analytics propios)."
+  type        = string
+  default     = null
 }
 
 variable "sql_public_network_access_enabled" {

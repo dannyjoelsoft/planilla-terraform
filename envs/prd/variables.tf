@@ -1,13 +1,12 @@
+variable "subscription_id" {
+  description = "ID de la suscripción de Azure (definido en terraform.tfvars o TF_VAR_subscription_id)."
+  type        = string
+}
+
 variable "environment" {
   description = "Nombre del entorno de despliegue."
   type        = string
   default     = "prd"
-}
-
-variable "subscription_id" {
-  description = "ID de la suscripción de Azure."
-  type        = string
-  default     = "fb43b264-0668-4249-8590-cfc8cfd5dd2e"
 }
 
 variable "location" {
@@ -20,11 +19,6 @@ variable "project_name" {
   description = "Identificador corto del proyecto usado en los nombres de los recursos."
   type        = string
   default     = "planilla"
-
-  validation {
-    condition     = can(regex("^[a-z0-9-]{3,12}$", var.project_name))
-    error_message = "project_name debe contener de 3 a 12 letras minúsculas, números o guiones."
-  }
 }
 
 variable "departamento" {
@@ -48,13 +42,13 @@ variable "admin_login" {
 variable "database_name" {
   description = "Prefijo del nombre de la base de datos en Azure SQL."
   type        = string
-  default      = "planilla"
+  default     = "planilla"
 }
 
 variable "sku_name" {
   description = "SKU de Azure SQL Database (ej. Basic, S0)."
   type        = string
-  default      = "S0"
+  default     = "S0"
 }
 
 variable "max_size_gb" {
@@ -76,13 +70,13 @@ variable "storage_replication_type" {
 }
 
 variable "api_image_name" {
-  description = "Nombre y tag de la imagen del backend en ACR (ej. planilla-api:v1)."
+  description = "Nombre y tag de la imagen del backend en ACR (ej. planilla-api-prd:v1)."
   type        = string
   default     = "planilla-api-prd:v1"
 }
 
 variable "web_image_name" {
-  description = "Nombre y tag de la imagen del frontend en ACR (ej. planilla-web:prd-v1)."
+  description = "Nombre y tag de la imagen del frontend en ACR (ej. planilla-web-prd:v1)."
   type        = string
   default     = "planilla-web-prd:v1"
 }
@@ -136,14 +130,15 @@ variable "web_max_replicas" {
 }
 
 variable "vnet_address_space" {
-  description = "Bloque CIDR /16 para la Virtual Network del entorno."
+  description = "Bloque CIDR /16 para la Virtual Network del entorno (null al reutilizar la red compartida)."
   type        = string
-  default     = "10.40.0.0/16"
+  default     = null
+}
 
-  validation {
-    condition     = can(cidrhost(var.vnet_address_space, 0))
-    error_message = "vnet_address_space debe ser un bloque CIDR válido (ej. 10.40.0.0/16)."
-  }
+variable "shared_environment_name" {
+  description = "Nombre del entorno compartido que aloja el CAE, VNet y Log Analytics."
+  type        = string
+  default     = "dev"
 }
 
 variable "sql_public_network_access_enabled" {

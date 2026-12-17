@@ -3,8 +3,8 @@ terraform {
   #   terraform init -backend-config=backend.hcl
   backend "azurerm" {
     resource_group_name  = "rg-planilla-westcentralus"
-    storage_account_name = "saplanillavk4unk"
+    storage_account_name = "saplanillainypkt"
     container_name       = "sc-planilla-westcentralus"
-    key                   = "dev.tfstate"
+    key                  = "dev.tfstate"
   }
 }

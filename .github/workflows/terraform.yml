@@ -22,13 +22,30 @@ on:
           - plan+apply
           - destroy
 
+permissions:
+  contents: read
+
 concurrency:
-  group: terraform-${{ github.repository }}-${{ github.event.inputs.ambiente }}
+  group: terraform-${{ github.repository }}-${{ inputs.ambiente }}
   cancel-in-progress: false
 
 jobs:
   terraform:
     runs-on: ubuntu-latest
+    environment: ${{ inputs.ambiente }}
+    defaults:
+      run:
+        working-directory: ./envs/${{ inputs.ambiente }}
+
+    env:
+      AMBIENTE: ${{ inputs.ambiente }}
+      ACCION: ${{ inputs.accion }}
+      TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
+      ARM_CLIENT_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).clientId }}
+      ARM_CLIENT_SECRET: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).clientSecret }}
+      ARM_SUBSCRIPTION_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).subscriptionId }}
+      ARM_TENANT_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).tenantId }}
+      TF_VAR_subscription_id: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).subscriptionId }}
 
     steps:
       - name: Checkout del código
@@ -42,39 +59,36 @@ jobs:
       - name: Configurar Terraform
         uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: 1.9.5
+          terraform_version: 1.9.8
 
       - name: Terraform Init
         run: |
           echo "Ambiente: $AMBIENTE"
           echo "Accion: $ACCION"
-          terraform init
-        working-directory: ./envs/${{ github.event.inputs.ambiente }}
-        env:
-          AMBIENTE: ${{ github.event.inputs.ambiente }}
-          ACCION: ${{ github.event.inputs.accion }}
-          ARM_CLIENT_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).clientId }}
-          ARM_CLIENT_SECRET: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).clientSecret }}
-          ARM_SUBSCRIPTION_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).subscriptionId }}
-          ARM_TENANT_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).tenantId }}
+          if [ -n "$TF_STATE_STORAGE_ACCOUNT" ]; then
+            terraform init -reconfigure -input=false -backend-config="storage_account_name=$TF_STATE_STORAGE_ACCOUNT"
+          else
+            terraform init -reconfigure -input=false
+          fi
+
+      - name: Terraform Validate
+        run: terraform validate
 
       - name: Ejecutar Terraform (según acción seleccionada)
         run: |
-          case "${{ github.event.inputs.accion }}" in
+          case "$ACCION" in
             "plan")
-              terraform plan
+              terraform plan -input=false
               ;;
             "plan+apply")
-              terraform plan
-              terraform apply -auto-approve
+              terraform plan -input=false -out=tfplan
+              terraform apply -input=false -auto-approve tfplan
               ;;
             "destroy")
-              terraform destroy -auto-approve
+              terraform destroy -input=false -auto-approve
+              ;;
+            *)
+              echo "Acción no válida: $ACCION"
+              exit 1
               ;;
           esac
-        working-directory: ./envs/${{ github.event.inputs.ambiente }}
-        env:
-          ARM_CLIENT_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).clientId }}
-          ARM_CLIENT_SECRET: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).clientSecret }}
-          ARM_SUBSCRIPTION_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).subscriptionId }}
-          ARM_TENANT_ID: ${{ fromJson(secrets.AZURE_CREDENTIALS_PLANILLA).tenantId }}

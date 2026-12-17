@@ -1,4 +1,5 @@
 resource "azurerm_log_analytics_workspace" "law_01" {
+  count               = local.create_shared_infra ? 1 : 0
   name                = "law-${var.project_name}-${var.location}-${var.environment}"
   location            = data.azurerm_resource_group.main.location
   resource_group_name = data.azurerm_resource_group.main.name
@@ -7,13 +8,20 @@ resource "azurerm_log_analytics_workspace" "law_01" {
   tags                = local.tags
 }
 
+data "azurerm_log_analytics_workspace" "law_shared" {
+  count               = local.create_shared_infra ? 0 : 1
+  name                = "law-${var.project_name}-${var.location}-${var.shared_environment_name}"
+  resource_group_name = data.azurerm_resource_group.main.name
+}
+
 resource "azurerm_container_app_environment" "cae_01" {
+  count                      = local.create_shared_infra ? 1 : 0
   name                       = "cae-${var.project_name}-${var.location}-${var.environment}"
   location                   = data.azurerm_resource_group.main.location
   resource_group_name        = data.azurerm_resource_group.main.name
   logs_destination           = "log-analytics"
-  log_analytics_workspace_id = azurerm_log_analytics_workspace.law_01.id
-  infrastructure_subnet_id   = azurerm_subnet.snet_cae.id
+  log_analytics_workspace_id = azurerm_log_analytics_workspace.law_01[0].id
+  infrastructure_subnet_id   = azurerm_subnet.snet_cae[0].id
   tags                       = local.tags
 
   workload_profile {
@@ -26,9 +34,22 @@ resource "azurerm_container_app_environment" "cae_01" {
   }
 }
 
+data "azurerm_container_app_environment" "cae_shared" {
+  count               = local.create_shared_infra ? 0 : 1
+  name                = "cae-${var.project_name}-${var.location}-${var.shared_environment_name}"
+  resource_group_name = data.azurerm_resource_group.main.name
+
+  lifecycle {
+    precondition {
+      condition     = var.shared_environment_name != var.environment
+      error_message = "shared_environment_name no puede ser igual al entorno actual."
+    }
+  }
+}
+
 resource "azurerm_container_app" "ca_api" {
   name                         = local.api_app_name
-  container_app_environment_id = azurerm_container_app_environment.cae_01.id
+  container_app_environment_id = local.cae_id
   resource_group_name          = data.azurerm_resource_group.main.name
   revision_mode                = "Single"
   workload_profile_name        = "Consumption"
@@ -74,7 +95,7 @@ resource "azurerm_container_app" "ca_api" {
 
     container {
       name   = "planillaapi"
-      image  = "${data.azurerm_container_registry.acr.login_server}/${var.api_image_name}"
+      image  = "mcr.microsoft.com/azuredocs/containerapps-helloworld:latest"
       cpu    = var.api_cpu
       memory = var.api_memory
 
@@ -190,7 +211,7 @@ resource "azurerm_container_app" "ca_api" {
 
 resource "azurerm_container_app" "ca_web" {
   name                         = local.web_app_name
-  container_app_environment_id = azurerm_container_app_environment.cae_01.id
+  container_app_environment_id = local.cae_id
   resource_group_name          = data.azurerm_resource_group.main.name
   revision_mode                = "Single"
   workload_profile_name        = "Consumption"
@@ -212,7 +233,7 @@ resource "azurerm_container_app" "ca_web" {
 
     container {
       name   = "planillaweb"
-      image  = "${data.azurerm_container_registry.acr.login_server}/${var.web_image_name}"
+      image  = "mcr.microsoft.com/azuredocs/containerapps-helloworld:latest"
       cpu    = var.web_cpu
       memory = var.web_memory
 

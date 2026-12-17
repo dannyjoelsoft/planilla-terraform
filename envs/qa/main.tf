@@ -1,4 +1,6 @@
 terraform {
+  required_version = ">= 1.9"
+
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
@@ -21,41 +23,32 @@ provider "azurerm" {
   subscription_id = var.subscription_id
 }
 
-data "azurerm_client_config" "current" {}
+module "env" {
+  source = "../../modules/planilla_env"
 
-data "azurerm_resource_group" "main" {
-  name = "rg-${var.project_name}-${var.location}"
-}
-
-data "azurerm_container_registry" "acr" {
-  name                = "acr${var.project_name}${var.location}"
-  resource_group_name = data.azurerm_resource_group.main.name
-}
-
-locals {
-  tags = {
-    project      = var.project_name
-    environment  = var.environment
-    managed_by   = var.creadopor
-    departamento = var.departamento
-  }
-
-  web_app_name = "ca-${var.project_name}-web-${var.environment}"
-  api_app_name = "ca-${var.project_name}-api-${var.environment}"
-
-  web_app_url      = "https://${local.web_app_name}.${azurerm_container_app_environment.cae_01.default_domain}"
-  api_internal_url = "http://${local.api_app_name}"
-}
-
-resource "azurerm_user_assigned_identity" "uai_01" {
-  name                = "uai-${var.project_name}-${var.location}-${var.environment}"
-  resource_group_name = data.azurerm_resource_group.main.name
-  location            = data.azurerm_resource_group.main.location
-  tags                = local.tags
-}
-
-resource "azurerm_role_assignment" "acr_pull" {
-  scope                = data.azurerm_container_registry.acr.id
-  role_definition_name = "AcrPull"
-  principal_id         = azurerm_user_assigned_identity.uai_01.principal_id
+  environment                       = var.environment
+  location                          = var.location
+  project_name                      = var.project_name
+  departamento                      = var.departamento
+  creadopor                         = var.creadopor
+  admin_login                       = var.admin_login
+  database_name                     = var.database_name
+  sku_name                          = var.sku_name
+  max_size_gb                       = var.max_size_gb
+  admin_email                       = var.admin_email
+  storage_replication_type          = var.storage_replication_type
+  api_image_name                    = var.api_image_name
+  web_image_name                    = var.web_image_name
+  api_cpu                           = var.api_cpu
+  api_memory                        = var.api_memory
+  api_min_replicas                  = var.api_min_replicas
+  api_max_replicas                  = var.api_max_replicas
+  web_cpu                           = var.web_cpu
+  web_memory                        = var.web_memory
+  web_min_replicas                  = var.web_min_replicas
+  web_max_replicas                  = var.web_max_replicas
+  vnet_address_space                = var.vnet_address_space
+  shared_environment_name           = var.shared_environment_name
+  sql_public_network_access_enabled = var.sql_public_network_access_enabled
+  kv_public_network_access_enabled  = var.kv_public_network_access_enabled
 }

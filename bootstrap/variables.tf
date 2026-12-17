@@ -19,11 +19,11 @@ variable "project_name" {
 }
 
 variable "departamento" {
-  description = "Nombre del departamento que despliegue."
+  description = "Nombre del departamento que despliega."
   type        = string
 }
 
 variable "creadopor" {
-  description = "Nombre del autor que despliegue."
+  description = "Nombre del autor que despliega."
   type        = string
 }
